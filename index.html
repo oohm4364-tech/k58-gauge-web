@@ -414,6 +414,7 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
   const devices = new Map();          // id -> BluetoothDevice
   let dev = null, rxChar = null, ready = false, wantLink = false, retries = 0, retryTimer = 0;
   let wq = Promise.resolve(), dec = new TextDecoder(), buf = '';
+  let live = {}, fastAt = 0, lastFeed = 0, lastSpd = null;
 
   function bleSupported() { return !!(navigator.bluetooth && navigator.bluetooth.requestDevice); }
 
@@ -434,7 +435,12 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
     while ((i = buf.indexOf('\n')) >= 0) {
       const line = buf.slice(0, i).replace(/\r$/, ''); buf = buf.slice(i + 1);
       if (!line) continue;
-      if (line.indexOf('"ev":"status"') >= 0) { try { const m = JSON.parse(line); Top.onStatus(m.data || {}); Gps.onStatus(m.data || {}); } catch (e) { } }
+      if (line.startsWith('{"ev":"status"')) { try { const m = JSON.parse(line); live = m.data || {}; Gps.onStatus(live); if (Date.now() - fastAt > 600) Top.onStatus(live); } catch (e) { } }
+      else if (line.startsWith('{"ev":"f"')) { try {
+        const a = JSON.parse(line).d, now = Date.now(); fastAt = now; Gps.onStatus(live);
+        Object.assign(live, { rpm: a[0], tps: a[1], engine: a[2], battery: a[3], injector: a[4], ignition: a[5], gpsSpeedKmh: a[6], gpsFix: !!a[7], afrAdx: a[8] });
+        if (a[6] !== lastSpd || now - lastFeed >= 250) { lastSpd = a[6]; lastFeed = now; Top.onStatus(live); }   // one sample per GPS update
+      } catch (e) { } }
       try { K().onLine(line); } catch (e) { console.error(e); }
     }
     if (buf.length > 20000) buf = '';
@@ -694,7 +700,9 @@ window.K58 = (() => {
   }
   function onLine(line) {
     let m; try { m = JSON.parse(line); } catch (e) { return; }
-    if (m.ev === 'status') { lastStatus = m.data; statusAt = Date.now(); if (mzOn) $('mzDot').className = 'dot' + (m.data.liveFresh ? ' on' : ' wait'); render(m.data); renderGauge(m.data); return; }
+    if (m.ev === 'f') { onFast(m.d); return; }
+    if (m.ev === 'status') { if (Date.now() - fastAt < 400 && lastStatus) for (const k of ['rpm','tps','engine','battery','injector','ignition','gpsSpeedKmh','gpsFix','afrAdx','t17Seq','tpsAdx']) m.data[k] = lastStatus[k];
+      lastStatus = m.data; statusAt = Date.now(); if (mzOn) $('mzDot').className = 'dot' + (m.data.liveFresh ? ' on' : ' wait'); render(m.data); renderGauge(m.data); return; }
     const p = pending.get(m.id); if (!p) return;
     if (m.part !== undefined) { p.parts.push(m.part); if (p.name === 'binget') binParts = p.parts.length; p.arm(); return; }
     clearTimeout(p.timer); pending.delete(m.id);
@@ -771,7 +779,7 @@ window.K58 = (() => {
         }
         authed = true; setConn('on', 'เชื่อมต่อแล้ว');
         $('discCard').style.display = 'block';
-        await cmd('sub', { ms: 250 });
+        await cmd('sub', { ms: 500, fast: 40 });
         loadSettings();
         if (current === 'conn') tab('dash');
       } catch (e) { toast(e.message, 'err'); }
@@ -788,6 +796,24 @@ window.K58 = (() => {
 
   // ---------- render ----------
   const v = (x, s) => (x === null || x === undefined) ? '--' : x + (s || '');
+  // fast frame from the gauge: [rpm, tps, engine, battery, inj, ign, gpsSpeed, gpsFix, afrAdx, t17Seq, tpsAdx]
+  let fastAt = 0, fastRaf = 0;
+  function onFast(a) {
+    if (!a || a.length < 11) return;
+    const d = Object.assign({}, lastStatus || {});
+    d.rpm = a[0]; d.tps = a[1]; d.engine = a[2]; d.battery = a[3]; d.injector = a[4]; d.ignition = a[5];
+    d.gpsSpeedKmh = a[6]; d.gpsFix = !!a[7]; d.afrAdx = a[8]; d.t17Seq = a[9]; d.tpsAdx = a[10];
+    lastStatus = d; statusAt = fastAt = Date.now();
+    if (fastRaf) return;                       // draw once per screen frame
+    fastRaf = requestAnimationFrame(() => { fastRaf = 0; renderFast(lastStatus); renderGauge(lastStatus); });
+  }
+  function renderFast(d) {
+    $('rpm').textContent = v(d.rpm);
+    $('rpmBar').style.width = (d.rpm ? Math.min(100, d.rpm / 120) : 0) + '%';
+    $('spd').textContent = v(d.gpsSpeedKmh);
+    $('tps').textContent = v(d.tps); $('bat').textContent = v(d.battery); $('eng').textContent = v(d.engine);
+    $('inj').textContent = v(d.injector); $('ign').textContent = v(d.ignition); $('afr').textContent = v(d.afrAdx);
+  }
   function render(d) {
     $('rpm').textContent = v(d.rpm);
     $('rpmBar').style.width = (d.rpm ? Math.min(100, d.rpm / 120) : 0) + '%';
@@ -1177,10 +1203,10 @@ window.K58 = (() => {
   function smOpen() {
     smOn = true; smPaused = false; smFrames = 0; smBytes = 0; smY = 0; smBand = {}; smT0 = Date.now(); smBind();
     $('sm').style.display = 'flex'; $('smRun').textContent = '⏸ หยุดภาพ'; AndroidBle.setLandscape(true);
-    if (authed) cmd('sub', { ms: 1000 }).catch(() => {});
+    if (authed) cmd('sub', { ms: 1000, fast: 0 }).catch(() => {});
     smNext(0);
   }
-  function smClose() { smOn = false; clearTimeout(smTimer); $('sm').style.display = 'none'; AndroidBle.setLandscape(false); if (authed) cmd('sub', { ms: 250 }).catch(() => {}); }
+  function smClose() { smOn = false; clearTimeout(smTimer); $('sm').style.display = 'none'; AndroidBle.setLandscape(false); if (authed) cmd('sub', { ms: 500, fast: 40 }).catch(() => {}); }
   function smKey(a) { cmd('ui', { a }).then(() => { smY = 0; smNext(200); }).catch(e => toast('✖ ' + e.message, 'err')); }
   function smHiRes() { smScale = smScale === 1 ? 2 : 1; $('smHi').textContent = smScale === 1 ? 'ภาพ: ชัด' : 'ภาพ: เร็ว'; smFrames = 0; smBytes = 0; smY = 0; smT0 = Date.now(); }
   function smPause() { smPaused = !smPaused; $('smRun').textContent = smPaused ? '▶ เล่นภาพ' : '⏸ หยุดภาพ'; if (!smPaused) smNext(0); }
@@ -1193,7 +1219,7 @@ window.K58 = (() => {
     mzOn = true; $('mz').style.display = 'flex';
   }
   function mapClose() { mzOn = false; $('mz').style.display = 'none'; liveFast(false); }
-  function liveFast(on) { if (authed) cmd('sub', { ms: on && mzOn ? 150 : 250 }).catch(() => {}); }
+  function liveFast(on) { if (authed) cmd('sub', { ms: 500, fast: on && mzOn ? 30 : 40 }).catch(() => {}); }
   // same shape as /ecu-map/live: tps = raw*0.5 (map axis), tpsGauge = gauge %
   function liveSnap() {
     const d = lastStatus;
