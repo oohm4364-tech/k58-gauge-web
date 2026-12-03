@@ -89,17 +89,41 @@ details summary{cursor:pointer;color:var(--neon);margin:6px 0}
 .tmid .meta{position:absolute;top:1.2vh;left:1vw;font:600 2.2vh system-ui;color:#bcd}
 #tHist{position:absolute;right:2vw;bottom:1vh;font:500 1.9vh system-ui;color:#cfd8ff;max-width:30vw;text-align:right}
 @media (orientation:portrait){#sm{flex-direction:column!important}#sm>div:first-child{flex:none!important;padding-top:40px}#sm>div:last-child{width:auto!important;flex-direction:row!important;flex-wrap:wrap}#sm>div:last-child>button{flex:1 1 30%}#sm>div:last-child>div{flex:1 1 100%}}
+/* EASY_UI */
+.hdrConn{margin-left:auto;display:flex;align-items:center;gap:7px;background:#14112b;border:1px solid var(--line);color:var(--txt);border-radius:20px;padding:7px 12px;font-size:.82rem;font-weight:600;width:auto;margin-top:0;margin-bottom:0}
+.tile,.big{cursor:pointer;-webkit-tap-highlight-color:transparent}.tile:active,.big:active{filter:brightness(1.3)}
+.tasks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.task{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:92px;margin:0;padding:14px;border-radius:18px;background:#141030;border:1px solid var(--line);color:var(--txt);text-align:left;font-size:1rem;font-weight:700}
+.task small{font-weight:400;color:var(--mut);font-size:.8rem}.task i{font-style:normal;font-size:1.5rem;line-height:1}
+.task.main{background:var(--neon);border-color:var(--neon);color:#021018}.task.main small{color:#053040}
+.secTitle{margin:16px 4px 8px;font-size:.8rem;font-weight:700;color:var(--mut);letter-spacing:.04em}
+.list{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:6px}
+.list button{display:flex;align-items:center;gap:12px;width:100%;margin:0;border-radius:0;background:none;color:var(--txt);text-align:left;padding:12px 14px;min-height:62px;border-bottom:1px solid var(--line);font-weight:600;font-size:1rem}
+.list button:last-child{border-bottom:0}.list button i{font-style:normal;width:38px;height:38px;flex:none;border-radius:11px;background:#1a1540;display:flex;align-items:center;justify-content:center;font-size:1.2rem}
+.list button span{flex:1;display:flex;flex-direction:column}.list button small{font-weight:400;color:var(--mut);font-size:.8rem}
+.list button:after{content:"›";color:var(--mut);font-size:1.4rem}
+.backRow{display:flex;align-items:center;gap:6px;margin:0 0 10px;width:auto;background:none;color:var(--neon);padding:6px 4px;font-weight:600}
+.steps{margin:6px 0 12px;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.steps li{display:flex;gap:10px;align-items:flex-start;line-height:1.45}.steps b.n{flex:none;width:26px;height:26px;border-radius:13px;background:var(--neon);color:#021018;display:flex;align-items:center;justify-content:center;font-size:.85rem}
+#vd{position:fixed;inset:0;z-index:34;display:none;background:var(--bg);flex-direction:column;padding:14px 16px calc(16px + env(safe-area-inset-bottom));gap:12px}
+#vd .val{font-size:3.4rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+#vdG{flex:1;min-height:140px;width:100%;background:#0d0a20;border:1px solid var(--line);border-radius:16px}
+.stat3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stat3 div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.stat3 small{display:block;color:var(--mut);font-size:.72rem}.stat3 b{font-size:1.25rem;font-variant-numeric:tabular-nums}
+nav{grid-template-columns:repeat(4,1fr)!important}
 html.wantLand body::after{content:"↻ หมุนโทรศัพท์เป็นแนวนอน";position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99;
   background:#ffb020;color:#000;padding:6px 14px;border-radius:20px;font-weight:700;pointer-events:none;display:none}
 @media (orientation:portrait){html.wantLand body::after{display:block}}
 </style></head>
 <body>
-<header><span class="dot" id="dot"></span><h1>K58 GAUGE</h1><span id="connLabel">ยังไม่เชื่อมต่อ</span></header>
+<header><h1>K58 GAUGE</h1><button class="hdrConn" onclick="K58.tab('conn')" aria-label="การเชื่อมต่อบลูทูธ"><span class="dot" id="dot"></span><span id="connLabel">ยังไม่เชื่อมต่อ</span></button></header>
 <main>
 
 <!-- ======================= CONNECT ======================= -->
 <section class="tab on" id="t-conn">
-  <div class="card"><h2>เชื่อมต่อเกจผ่านบลูทูธ</h2>
+  <button class="backRow" onclick="K58.tab('tools')">‹ เครื่องมือ</button>
+  <div class="card"><h2>เชื่อมต่อเกจ</h2>
+    <ol class="steps"><li><b class="n">1</b><span>เปิดกุญแจรถ ให้จอเกจติด</span></li><li><b class="n">2</b><span>กด <b>ค้นหาเกจ</b> แล้วเลือก <b>K58_GAUGE</b></span></li><li><b class="n">3</b><span>ครั้งต่อไปแอปจะต่อให้เอง</span></li></ol>
     <p class="muted">เปิดเกจ (ESP32) แล้วกดค้นหา จะเห็นชื่อ <b>K58_GAUGE</b> — ไม่ต้องจับคู่ใน Settings ของโทรศัพท์</p>
     <button id="scanBtn" onclick="K58.scan()">🔍 ค้นหาเกจ</button>
     <div id="devList"></div>
@@ -116,35 +140,61 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
 <!-- ======================= DASHBOARD ======================= -->
 <section class="tab" id="t-dash">
   <div class="hero">
-    <div class="big"><small>ENGINE RPM</small><b id="rpm">--</b><div class="rpmbar"><i id="rpmBar"></i></div></div>
-    <div class="big spd"><small>GPS SPEED km/h</small><b id="spd">--</b></div>
+    <div class="big" onclick="K58.vdOpen('rpm')"><small>รอบเครื่อง RPM</small><b id="rpm">--</b><div class="rpmbar"><i id="rpmBar"></i></div></div>
+    <div class="big spd" onclick="K58.vdOpen('spd')"><small>ความเร็ว กม./ชม.</small><b id="spd">--</b></div>
   </div>
   <div class="tiles">
-    <div class="tile"><small>TPS %</small><b id="tps">--</b></div>
-    <div class="tile"><small>BATTERY V</small><b id="bat">--</b></div>
-    <div class="tile"><small>TEMP °C</small><b id="eng">--</b></div>
-    <div class="tile"><small>INJ ms</small><b id="inj">--</b></div>
-    <div class="tile"><small>IGN °</small><b id="ign">--</b></div>
-    <div class="tile"><small>AFR · ADX*</small><b id="afr">--</b></div>
+    <div class="tile" onclick="K58.vdOpen('tps')"><small>คันเร่ง %</small><b id="tps">--</b></div>
+    <div class="tile" onclick="K58.vdOpen('bat')"><small>แบต V</small><b id="bat">--</b></div>
+    <div class="tile" onclick="K58.vdOpen('eng')"><small>อุณหภูมิ °C</small><b id="eng">--</b></div>
+    <div class="tile" onclick="K58.vdOpen('inj')"><small>หัวฉีด ms</small><b id="inj">--</b></div>
+    <div class="tile" onclick="K58.vdOpen('ign')"><small>ไฟจุดระเบิด °</small><b id="ign">--</b></div>
+    <div class="tile" onclick="K58.vdOpen('afr')"><small>AFR (คำนวณ)</small><b id="afr">--</b></div>
   </div>
-  <button onclick="K58.gaugeOpen()" style="margin:12px 0 0;font-size:1.05rem">🏁 เปิดหน้าเกจเต็มจอ (แนวนอน) · Top Speed</button>
-  <div class="card" style="margin-top:12px">
+  <p class="muted" style="margin:8px 4px 0">แตะตัวเลขเพื่อดูกราฟ ต่ำสุด สูงสุด</p>
+  <div class="secTitle">จะทำอะไร</div>
+  <div class="tasks">
+    <button class="task main" onclick="K58.gaugeOpen()"><i>🏁</i>หน้าปัดเต็มจอ<small>ขี่รถ · Top Speed</small></button>
+    <button class="task" onclick="K58.smOpen()"><i>📱</i>จอเกจ<small>แตะสั่งเกจจากมือถือ</small></button>
+    <button class="task" onclick="K58.mapOpen()"><i>🗺</i>จูนแมพ<small>แก้ไฟล์ BIN · ดู AFR</small></button>
+    <button class="task" onclick="K58.tab('flash')"><i>⚡</i>แฟลช ECU<small>ส่งไฟล์ · เขียน ECU</small></button>
+  </div>
+  <details class="card" style="margin-top:4px"><summary style="cursor:pointer;font-weight:600">สถานะ ECU · GPS และข้อมูลดิบ</summary><div style="margin-top:10px">
     <span class="pill" id="ecm">ECM --</span><span class="pill" id="gps">GPS --</span><span class="pill" id="age">T20 --</span>
     <p class="muted" style="margin:8px 0 0">ECU ID: <b id="ecuId">--</b> · <span id="ecuIdSt">--</span><br><span id="clock">TH TIME --</span></p>
     <details><summary>ข้อมูลเซนเซอร์และ RAW</summary><div class="raw" id="tele">--</div></details>
     <p class="note">AFR ADX คือค่าคำนวณ ไม่ใช่ AFR ที่วัดจริง ห้ามใช้จูนเครื่องโดยไม่มี Wideband</p>
   </div>
-  <button onclick="K58.smOpen()" style="margin:0 0 8px;font-size:1.05rem;background:var(--accent,#20c9eb);color:#001">📱 จอเกจจำลอง (แตะในโทรศัพท์ = แตะจอเกจ)</button>
-  <button onclick="K58.rcOpen()" style="margin:0 0 12px;font-size:1.05rem;background:var(--amber)">🖐 รีโมตจอเกจ (ใช้แทนจอสัมผัส)</button>
-  <div class="card"><h2>สลับหน้าจอเกจ</h2>
+  <details class="card"><summary style="cursor:pointer;font-weight:600">สลับหน้าจอเกจ</summary>
     <div class="btns">
       <button class="alt" onclick="K58.act('gauge',{p:0})">MAIN</button><button class="alt" onclick="K58.act('gauge',{p:1})">RIDE</button>
       <button class="alt" onclick="K58.act('gauge',{p:2})">DATA</button><button class="alt" onclick="K58.act('gauge',{p:3})">GPS</button>
       <button class="alt" onclick="K58.act('gauge',{p:4})">MENU</button><button class="alt" onclick="K58.act('gauge',{p:5})">AFR MAP</button>
       <button class="alt" onclick="K58.act('gauge',{p:6})">AFR LIVE</button>
     </div>
-  </div>
+  </details>
   <p class="note">⚠️ อย่าดูหรือกดโทรศัพท์ขณะขับขี่</p>
+</section>
+
+<!-- ======================= TOOLS ======================= -->
+<section class="tab" id="t-tools">
+  <div class="secTitle">จูนเครื่อง</div>
+  <div class="list">
+    <button onclick="K58.mapOpen()"><i>🗺</i><span>แก้แมพ BIN<small>ตารางน้ำมัน · ไฟ · กราฟ 3D · ตาราง AFR</small></span></button>
+    <button onclick="K58.tab('flash')"><i>⬆️</i><span>ส่งไฟล์ BIN เข้าเกจ / แฟลช ECU<small id="toolsBin">ทำทีละขั้น มีเช็กลิสต์ก่อนเขียน</small></span></button>
+  </div>
+  <div class="secTitle">จอเกจ</div>
+  <div class="list">
+    <button onclick="K58.smOpen()"><i>📱</i><span>จอเกจบนมือถือ<small>เห็นภาพจอเกจ แตะสั่งได้</small></span></button>
+    <button onclick="K58.rcOpen()"><i>🖐</i><span>รีโมตจอเกจ<small>ปุ่มเปลี่ยนหน้า · แก้ช่องตัวเลข · แกนตาราง AFR</small></span></button>
+  </div>
+  <div class="secTitle">เครื่องยนต์และการเชื่อมต่อ</div>
+  <div class="list">
+    <button onclick="K58.tab('dtc')"><i>🩺</i><span>อ่านโค้ดเสีย (DTC)<small>อ่าน · สแกน · ดาวน์โหลดรายงาน</small></span></button>
+    <button onclick="K58.tab('conn')"><i>🔵</i><span>บลูทูธและ PIN<small id="toolsConn">เชื่อมต่อ · ตัดการเชื่อมต่อ</small></span></button>
+    <button onclick="K58.tab('log')"><i>📟</i><span>Serial Monitor<small>ข้อความจากเกจ สำหรับช่าง</small></span></button>
+  </div>
+  <p class="note" style="margin-top:14px">⚠️ อย่าดูหรือกดโทรศัพท์ขณะขับขี่</p>
 </section>
 
 <!-- ======================= RACE ======================= -->
@@ -171,6 +221,7 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
 
 <!-- ======================= DTC ======================= -->
 <section class="tab" id="t-dtc">
+  <button class="backRow" onclick="K58.tab('tools')">‹ เครื่องมือ</button>
   <div class="card"><h2>ECU Diagnostics · DTC</h2>
     <div class="raw" id="dtcState">DTC: not read</div>
     <p class="note">ข้อมูล DTC เป็น RAW HEX ยังไม่ยืนยันตารางแปลรหัสของ K58</p>
@@ -258,6 +309,7 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
 
 <!-- ======================= FLASH ======================= -->
 <section class="tab" id="t-flash">
+  <button class="backRow" onclick="K58.tab('tools')">‹ เครื่องมือ</button>
   <div class="card"><h2>🗺 แก้แมพในไฟล์ BIN</h2>
     <p class="sub">เหมือนหน้าเว็บ /ecu-map: แก้ตาราง กราฟ 3D ตาราง History และดูค่าสดจากเกจทางบลูทูธ (เคอร์เซอร์วิ่งตามรอบ/คันเร่ง) · แก้ไฟล์ในโทรศัพท์เท่านั้น ไม่เขียน ECU</p>
     <button onclick="K58.mapOpen()">เปิดตัวแก้แมพ</button>
@@ -324,6 +376,7 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
 
 <!-- ======================= LOG ======================= -->
 <section class="tab" id="t-log">
+  <button class="backRow" onclick="K58.tab('tools')">‹ เครื่องมือ</button>
   <div class="card"><h2>📟 Serial Monitor</h2>
     <div class="row"><button class="alt" id="logPause" onclick="K58.logPause()">หยุดชั่วคราว</button>
     <button class="alt" onclick="K58.logSave()">บันทึกเป็นไฟล์</button></div>
@@ -333,12 +386,10 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
 </main>
 
 <nav>
-  <button data-t="dash" onclick="K58.tab('dash')"><span>⏱</span>หน้าปัด</button>
+  <button data-t="dash" onclick="K58.tab('dash')"><span>⏱</span>หน้าหลัก</button>
   <button data-t="race" onclick="K58.tab('race')"><span>🏁</span>แข่ง</button>
-  <button data-t="dtc" onclick="K58.tab('dtc')"><span>🩺</span>DTC</button>
-  <button data-t="flash" onclick="K58.tab('flash')"><span>⚡</span>แฟลช</button>
+  <button data-t="tools" onclick="K58.tab('tools')" class="on"><span>🧰</span>เครื่องมือ</button>
   <button data-t="set" onclick="K58.tab('set')"><span>⚙️</span>ตั้งค่า</button>
-  <button data-t="conn" onclick="K58.tab('conn')" class="on"><span>🔵</span>บลูทูธ</button>
 </nav>
 
 <!-- ======================= LANDSCAPE GAUGE ======================= -->
@@ -379,6 +430,13 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
     <button class="alt" style="margin:0" id="smRun" onclick="K58.smPause()">⏸ หยุดภาพ</button>
     <div class="muted" id="smInfo" style="font-size:.78rem;line-height:1.3">กำลังเชื่อม…</div>
   </div>
+</div>
+<div id="vd" role="dialog" aria-label="รายละเอียดค่า">
+  <div style="display:flex;align-items:center;gap:10px"><button class="alt" style="width:auto;margin:0;padding:8px 14px" onclick="K58.vdClose()">← กลับ</button><h2 id="vdName" style="margin:0;font-size:1.15rem"></h2></div>
+  <div><span class="val" id="vdVal">--</span> <span class="muted" id="vdUnit"></span></div>
+  <canvas id="vdG" width="600" height="260"></canvas>
+  <div class="stat3"><div><small>ต่ำสุด</small><b id="vdMin">--</b></div><div><small>เฉลี่ย</small><b id="vdAvg">--</b></div><div><small>สูงสุด</small><b id="vdMax">--</b></div></div>
+  <p class="muted" id="vdNote" style="margin:0"></p>
 </div>
 <div id="rc" style="position:fixed;inset:0;z-index:35;display:none;background:var(--bg);overflow:auto;padding-bottom:30px">
   <header><button class="alt" style="width:auto;margin:0;padding:8px 14px" onclick="K58.rcClose()">← ปิด</button><h1>รีโมตจอเกจ</h1><span id="rcPage" class="muted"></span></header>
@@ -784,7 +842,7 @@ window.K58 = (() => {
         // older gauge firmware has no fast frames: keep the full status at 4 per second there
         setTimeout(() => { if (authed && !fastAt) cmd('sub', { ms: 250 }).catch(() => {}); }, 1500);
         loadSettings();
-        if (current === 'conn') tab('dash');
+        if (current === 'conn' || current === 'tools') tab('dash');
       } catch (e) { toast(e.message, 'err'); }
     } else {
       linked = false; authed = false;
@@ -810,7 +868,34 @@ window.K58 = (() => {
     if (fastRaf) return;                       // draw once per screen frame
     fastRaf = requestAnimationFrame(() => { fastRaf = 0; renderFast(lastStatus); renderGauge(lastStatus); });
   }
+  // ---- value detail: last ~60 s of each live value ----
+  const VD = { rpm: ['รอบเครื่อง', 'รอบ/นาที', 0, 'rpm', 'อ่านจาก ECU ประมาณ 13 ครั้งต่อวินาที'], spd: ['ความเร็ว', 'กม./ชม.', 0, 'gpsSpeedKmh', 'จาก GPS (ของเกจ หรือของโทรศัพท์)'],
+    tps: ['คันเร่ง', '%', 1, 'tps', 'ตำแหน่งคันเร่งจาก ECU'], bat: ['แบตเตอรี่', 'V', 2, 'battery', 'แรงดันไฟรถ ต่ำกว่า 12 V ระวังสตาร์ตไม่ติด'],
+    eng: ['อุณหภูมิเครื่อง', '°C', 0, 'engine', 'อุณหภูมิเครื่องยนต์จาก ECU'], inj: ['หัวฉีด', 'ms', 2, 'injector', 'เวลาเปิดหัวฉีดต่อรอบ'],
+    ign: ['ไฟจุดระเบิด', '°', 1, 'ignition', 'องศาจุดระเบิดที่ ECU ใช้อยู่'], afr: ['AFR (คำนวณ)', '', 2, 'afrAdx', 'ค่าคำนวณจาก O2 (ADX) ไม่ใช่ wideband ใช้ดูแนวโน้ม'] };
+  const vdH = {}; let vdOn = false, vdKey = 'rpm', vdLastAt = 0;
+  function vdPush(d) {
+    const now = Date.now(); if (now - vdLastAt < 150) return; vdLastAt = now;
+    for (const k in VD) { const x = d[VD[k][3]]; if (x === null || x === undefined || isNaN(x)) continue; (vdH[k] = vdH[k] || []).push([now, +x]); while (vdH[k].length && now - vdH[k][0][0] > 60000) vdH[k].shift(); }
+    if (vdOn) vdDraw();
+  }
+  function vdDraw() {
+    const m = VD[vdKey], h = vdH[vdKey] || [], f = x => x.toFixed(m[2]);
+    $('vdVal').textContent = h.length ? f(h[h.length - 1][1]) : '--';
+    const c = $('vdG'), r = c.getBoundingClientRect(), W = c.width = Math.max(300, Math.round(r.width * 2)), H = c.height = Math.max(200, Math.round(r.height * 2)), g = c.getContext('2d');
+    g.clearRect(0, 0, W, H); if (h.length < 2) return;
+    let lo = Infinity, hi = -Infinity, sum = 0; h.forEach(p => { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); sum += p[1]; });
+    $('vdMin').textContent = f(lo); $('vdMax').textContent = f(hi); $('vdAvg').textContent = f(sum / h.length);
+    const pad = (hi - lo) * 0.1 || 1, a = lo - pad, b = hi + pad, t0 = h[h.length - 1][0] - 60000;
+    g.strokeStyle = '#2a2350'; g.lineWidth = 1; for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(0, H * i / 4); g.lineTo(W, H * i / 4); g.stroke(); }
+    g.strokeStyle = '#20c9eb'; g.lineWidth = 4; g.lineJoin = 'round'; g.beginPath();
+    h.forEach((p, i) => { const x = (p[0] - t0) / 60000 * W, y = H - (p[1] - a) / (b - a) * H; if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke();
+    const fs = 24; g.fillStyle = '#8f9bbd'; g.font = fs + 'px system-ui'; g.fillText(f(hi), 12, fs + 8); g.fillText(f(lo), 12, H - 12); g.textAlign = 'right'; g.fillText('60 วินาทีล่าสุด', W - 12, H - 12); g.textAlign = 'left';
+  }
+  function vdOpen(k) { vdKey = k; vdOn = true; const m = VD[k]; $('vdName').textContent = m[0]; $('vdUnit').textContent = m[1]; $('vdNote').textContent = m[4]; $('vd').style.display = 'flex'; vdDraw(); }
+  function vdClose() { vdOn = false; $('vd').style.display = 'none'; }
   function renderFast(d) {
+    vdPush(d);
     $('rpm').textContent = v(d.rpm);
     $('rpmBar').style.width = (d.rpm ? Math.min(100, d.rpm / 120) : 0) + '%';
     $('spd').textContent = v(d.gpsSpeedKmh);
@@ -818,6 +903,7 @@ window.K58 = (() => {
     $('inj').textContent = v(d.injector); $('ign').textContent = v(d.ignition); $('afr').textContent = v(d.afrAdx);
   }
   function render(d) {
+    vdPush(d);
     $('rpm').textContent = v(d.rpm);
     $('rpmBar').style.width = (d.rpm ? Math.min(100, d.rpm / 120) : 0) + '%';
     $('spd').textContent = v(d.gpsSpeedKmh);
@@ -1240,7 +1326,7 @@ window.K58 = (() => {
   let mzOn = false, statusAt = 0, binParts = 0;
   function binProgress() { return Math.min(100, Math.round(binParts * 100 / 342)); }
   function mapOpen() {
-    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796263532';
+    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796264029';
     mzOn = true; $('mz').style.display = 'flex';
   }
   function mapClose() { mzOn = false; $('mz').style.display = 'none'; liveFast(false); }
@@ -1427,7 +1513,8 @@ window.K58 = (() => {
     if (name !== current) prevTab = current;
     current = name;
     document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('on', s.id === 't-' + name));
-    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === name));
+    const under = ['dtc', 'flash', 'log', 'conn'].includes(name) ? 'tools' : name;
+    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === under));
     clearInterval(logTimer);
     clearInterval(gfTimer);
     if (name === 'log') { pollLog(); logTimer = setInterval(pollLog, 900); }
@@ -1441,6 +1528,8 @@ window.K58 = (() => {
     if (mzOn) { mapClose(); return true; }
     if (tzOn) { topClose(); return true; }
     if (gzOn) { gaugeClose(); return true; }
+    if (vdOn) { vdClose(); return true; }
+    if (['dtc', 'flash', 'log', 'conn'].includes(current) && authed) { tab('tools'); return true; }
     if (current !== 'dash' && authed) { tab('dash'); return true; } return false;
   }
   function setPhoneGps(on) { AndroidBle.setPhoneGps(on); }
@@ -1451,14 +1540,14 @@ window.K58 = (() => {
   AndroidBle.setPin($('pin').value);
   if (last) { $('lastBox').style.display = 'block'; $('lastAddr').textContent = last; }
   // long-press the Bluetooth tab opens the serial log
-  const btTab = document.querySelector('nav button[data-t=conn]');
+  const btTab = document.querySelector('nav button[data-t=tools]');
   let lp = null;
   btTab.addEventListener('touchstart', () => { lp = setTimeout(() => { lp = 'done'; tab('log'); }, 600); });
   btTab.addEventListener('touchend', ev => { if (lp === 'done') ev.preventDefault(); else clearTimeout(lp); lp = null; });
   setTimeout(() => { if (last) connect(last); }, 400);   // auto-reconnect to the last gauge
 
   return { onLine, onEvent, scan, connect, disconnect, act, confirmAct, download, tab, back, savePin,
-           saveSettings, saveRace, lcd, setPhoneGps, binProgress, smOpen, smClose, smKey, smHiRes, smPause, rcOpen, rcClose, rcAct, rcSlot, axSet, mapOpen, mapClose, liveSnap, liveFast, binFromGauge, ecuFileBytes, gaugeOpen, gaugeClose, topOpen, topClose, topClear, topShare, usbCheck, binUpload, gfArm, gfStart, ecuInfo, flashStop, clearDtc, logPause, logSave, get last() { return last; } };
+           saveSettings, saveRace, lcd, setPhoneGps, binProgress, vdOpen, vdClose, smOpen, smClose, smKey, smHiRes, smPause, rcOpen, rcClose, rcAct, rcSlot, axSet, mapOpen, mapClose, liveSnap, liveFast, binFromGauge, ecuFileBytes, gaugeOpen, gaugeClose, topOpen, topClose, topClear, topShare, usbCheck, binUpload, gfArm, gfStart, ecuInfo, flashStop, clearDtc, logPause, logSave, get last() { return last; } };
 })();
 </script>
 </body></html>
