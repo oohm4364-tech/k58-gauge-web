@@ -44,14 +44,33 @@ td.live{outline:4px solid #fff;outline-offset:-4px;box-shadow:0 0 0 3px #00e5ff,
 #ht td.live{outline:3px solid #00e5ff;outline-offset:-3px}#ht td{cursor:pointer}#ht td.hs{outline:2px dashed #fff;outline-offset:-3px;font-weight:700}#ht td.to{text-decoration:underline}#hsel,#hview{background:#1b2a45;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px}
 #gr{display:block;width:100%;height:320px}#gr[hidden],#tbl[hidden]{display:none}#tbl.z0{font-size:10px}#tbl.z2{font-size:14px}#tbl.z0 td,#tbl.z0 th{min-width:36px;padding:3px 4px}
 .sc{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin:8px 0;padding-bottom:8px;border-bottom:1px solid #223150}
+
+/* EASY_MAP */
+body{padding-bottom:92px}
+[hidden]{display:none!important}
+#stp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px}
+#stp span{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:12px;background:#121c2f;border:1px solid var(--line);color:var(--mut);font-size:13px;font-weight:600}
+#stp b{width:22px;height:22px;flex:none;border-radius:11px;background:#24324d;color:#cfe;display:flex;align-items:center;justify-content:center;font-size:12px}
+#stp span.on{color:var(--tx);border-color:var(--acc)}#stp span.on b{background:var(--acc);color:#06241f}#stp span.done b{background:#3b7a55;color:#fff}
+details.warnd{margin:0 0 6px}details.warnd>summary{cursor:pointer;color:var(--mut);font-size:13px;padding:6px 2px}
+#fileChip{display:none;align-items:center;gap:10px;flex-wrap:wrap}#fileChip b{color:var(--tx)}
+#tabs.easy{gap:8px}#tabs.easy button{flex:1 1 40%;padding:12px 10px;font-weight:600}#tabs.easy select{flex:1 1 100%;padding:11px}
+#selinfo{font-size:15px;color:var(--tx);background:#0f1a2d;border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin:6px 0}
+.pctRow button{flex:1;font-size:18px;font-weight:700;padding:12px 6px}
+details#more{border:1px solid var(--line);border-radius:12px;padding:6px 10px;margin:10px 0}details#more>summary{cursor:pointer;font-weight:600;padding:6px 0}
+.undoRow{display:none!important}
+#ebar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:none;gap:8px;padding:10px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(14,22,38,.97);border-top:1px solid var(--line)}
+#ebar button{flex:1;padding:13px 6px;font-weight:700}#ebar button.pri{flex:1.6}
+#grid.fsmode~#ebar,body.fsb #ebar{display:none!important}
 </style></head><body>
 <h1>K58 · แก้แมพในไฟล์ BIN</h1>
-<section class="warn"><b>รองรับไฟล์ 64 KB 4 ตระกูล: K58-T81 (<code>03S301</code>), Wave125i K3F-T41 (<code>58M101</code>), CBR300 K33-N02 (<code>03S103</code>), Scoopy i K16-B61 / Zoomer-X K20-T01 (<code>03S10A</code>)</b>
-<p style="margin:6px 0 0">ตำแหน่งและสูตรมาจาก XDF ของแต่ละรุ่น ค่าที่แสดงจึงเท่ากับที่เห็นใน TunerPro รุ่นที่แฟลชด้วยบอร์ดนี้สำเร็จจริงมีแค่ K58-T81 เก็บไฟล์เดิมไว้เสมอ และแก้ทีละน้อย</p></section>
+<div id="stp"><span id="st1" class="on"><b>1</b>เปิดไฟล์</span><span id="st2"><b>2</b>แก้ค่า</span><span id="st3"><b>3</b>บันทึก</span></div>
+<details class="warnd"><summary>รุ่นที่รองรับ และข้อควรรู้ก่อนแก้ ›</summary><section class="warn"><b>รองรับไฟล์ 64 KB 4 ตระกูล: K58-T81 (<code>03S301</code>), Wave125i K3F-T41 (<code>58M101</code>), CBR300 K33-N02 (<code>03S103</code>), Scoopy i K16-B61 / Zoomer-X K20-T01 (<code>03S10A</code>)</b>
+<p style="margin:6px 0 0">ตำแหน่งและสูตรมาจาก XDF ของแต่ละรุ่น ค่าที่แสดงจึงเท่ากับที่เห็นใน TunerPro รุ่นที่แฟลชด้วยบอร์ดนี้สำเร็จจริงมีแค่ K58-T81 เก็บไฟล์เดิมไว้เสมอ และแก้ทีละน้อย</p></section></details>
 
 <section><h3>1 · เปิดไฟล์</h3>
 <div class="row"><input id="file" type="file" accept=".bin"><button id="fromBoard">โหลดไฟล์ในเกจ</button><button id="fromApp">ใช้ไฟล์ที่เลือกในแท็บแฟลช</button></div>
-<div id="info" class="mut">ยังไม่ได้เปิดไฟล์</div></section>
+<div id="info" class="mut">ยังไม่ได้เปิดไฟล์ · เลือกวิธีเปิดไฟล์ด้านบน</div></section>
 
 <section id="edit" hidden><h3>2 · แก้ค่า</h3>
 <div id="tabs"></div>
@@ -80,7 +99,7 @@ td.live{outline:4px solid #fff;outline-offset:-4px;box-shadow:0 0 0 3px #00e5ff,
 <p class="mut">ได้ไฟล์แล้วให้อัปโหลดเข้าบอร์ดที่หน้า "อัปโหลดไฟล์ ECU BIN" จากนั้นจึงแฟลช ตรวจรหัสไฟล์ (SHA-256 8 ตัวแรก) ให้ตรงกับที่หน้าแฟลชแสดง</p>
 <div id="out" class="mut"></div></section>
 
-<section id="hist"><h3>3 · ตารางประวัติค่าสด (เหมือน History Tables ของ TunerPro)</h3>
+<section id="hist"><h3>📈 ตารางประวัติค่าสด · บันทึก AFR ขณะขี่ (เหมือน History Tables ของ TunerPro)</h3>
 <div class="row"><select id="hsel"><option value="afr">AFR (ADX)</option><option value="ign">SPARK ADVANCE</option><option value="inj">INJECTOR TIME</option></select>
 <select id="hview"><option value="last">ค่าล่าสุด</option><option value="avg">ค่าเฉลี่ย</option><option value="cnt">จำนวนครั้ง</option><option value="tgt">AFR เป้าหมาย</option><option value="err">ห่างจากเป้า %</option></select>
 <button id="hgo">เริ่มบันทึก</button><button id="hclr">ล้างตาราง</button></div>
@@ -481,4 +500,70 @@ $('dl').onclick=function(){var d=build(),n=fname.replace(/\.bin$/i,'')+'_edit.bi
  $('out').innerHTML=(w?'บันทึกที่ <b>'+esc(w)+'</b> · ':'')+'รหัสไฟล์ <b>'+sha256(d).slice(0,8)+'</b> (ต้องตรงกับที่หน้าแฟลชแสดงหลังอัปโหลด)'};
 $('toFlash').onclick=function(){var d=build(),n=fname.replace(/\.bin$/i,'')+'_edit.bin',A=window.parent&&window.parent.AndroidBle;if(!A)return;
  A.setFileB64('ecu',n,b64(d));$('out').innerHTML='ส่งไปที่ <b>แท็บแฟลช</b> แล้ว: '+esc(n)+' · รหัสไฟล์ <b>'+sha256(d).slice(0,8)+'</b> — ไปแท็บแฟลชเพื่อส่งเข้าเกจหรือแฟลชด้วยสาย'};
+</script><script>
+// EASY_MAP: re-arranges the editor for everyday use; every original control and its handler stays as it was.
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var rowOf = function (id) { var e = $(id); return e ? e.closest('.row') : null; };
+  var pct = document.querySelector('button[data-pct]'); if (pct) pct.parentNode.classList.add('pctRow');
+  var und = rowOf('undo'); if (und) und.classList.add('undoRow');
+  // folded tools
+  var more = document.createElement('details'); more.id = 'more';
+  more.innerHTML = '<summary>เครื่องมือเพิ่มเติม (ขั้นละน้อย · ไล่ค่า · เกลี่ย · คัดลอก · เทียบไฟล์)</summary>';
+  [$('adds'), rowOf('iph'), rowOf('cfile'), $('cinfo')].forEach(function (e) { if (e) more.appendChild(e); });
+  var anchor = rowOf('val'); if (anchor) anchor.parentNode.insertBefore(more, anchor.nextSibling);
+  var hint = document.createElement('p'); hint.className = 'mut'; hint.style.margin = '4px 0 0';
+  hint.textContent = 'วิธีใช้: แตะช่อง (หรือกด "เลือกเป็นช่วง" แล้วแตะมุมสองมุม) → กด −5% … +5% หรือพิมพ์ค่าแล้วกดตั้งค่า';
+  if (pct) pct.parentNode.parentNode.insertBefore(hint, pct.parentNode);
+  // sticky undo / redo / save
+  var bar = document.createElement('div'); bar.id = 'ebar';
+  bar.innerHTML = '<button id="eUndo">↶ ย้อนกลับ</button><button id="eRedo">↷ ทำซ้ำ</button><button id="eSave" class="pri">บันทึก</button>';
+  document.body.appendChild(bar);
+  $('eUndo').onclick = function () { $('undo').click(); };
+  $('eRedo').onclick = function () { $('redo').click(); };
+  $('eSave').onclick = function () { var sv = $('save'); sv.scrollIntoView({ behavior: 'smooth', block: 'start' }); sv.style.outline = '2px solid var(--acc)'; setTimeout(function () { sv.style.outline = ''; }, 1500); };
+  // file chip: once a file is open, section 1 shrinks to one line
+  var s1 = $('info').closest('section'), chip = document.createElement('div'); chip.id = 'fileChip';
+  chip.innerHTML = '<span class="mut">ไฟล์: <b id="fcName"></b></span><button id="fcChange">เปลี่ยนไฟล์</button>';
+  s1.appendChild(chip);
+  $('fcChange').onclick = function () { s1.classList.remove('compact'); apply(); };
+  function apply() {
+    var open = !$('edit').hidden, cells = 0, mm, re = /(\d+)\s*ช่อง/g, ct = $('chg') ? $('chg').textContent : '';
+    while ((mm = re.exec(ct))) cells += +mm[1];
+    var txt = $('sum') ? $('sum').textContent : '', m = /แก้ไปแล้ว\s*([\d,]+)/.exec(txt), n = cells ? cells + ' ช่อง' : (m && m[1] !== '0' ? m[1] + ' ไบต์' : 0);
+    bar.style.display = open ? 'flex' : 'none';
+    $('eSave').textContent = n ? 'บันทึก (แก้ ' + n + ')' : 'บันทึก';
+    $('st1').className = open ? 'done' : 'on'; $('st2').className = open ? (n ? 'done' : 'on') : ''; $('st3').className = n ? 'on' : '';
+    var compact = open && !s1.dataset.full;
+    s1.querySelector('.row').style.display = compact ? 'none' : ''; $('info').style.display = compact ? 'none' : '';
+    chip.style.display = compact ? 'flex' : 'none'; s1.querySelector('h3').style.display = compact ? 'none' : '';
+    var t = /เปิดแล้ว:\s*([^·]+)/.exec($('info').textContent); $('fcName').textContent = t ? t[1].trim() : 'เปิดอยู่';
+  }
+  $('fcChange').onclick = function () { s1.dataset.full = '1'; apply(); };
+  ['file', 'fromBoard', 'fromApp'].forEach(function (id) { var e = $(id); if (e) e.addEventListener(id === 'file' ? 'change' : 'click', function () { delete s1.dataset.full; setTimeout(apply, 400); }); });
+  new MutationObserver(apply).observe($('chg'), { childList: true, characterData: true, subtree: true });
+  new MutationObserver(apply).observe($('sum'), { childList: true, characterData: true, subtree: true });
+  new MutationObserver(apply).observe($('edit'), { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(function () { delete s1.dataset.full; apply(); }).observe($('info'), { childList: true, characterData: true, subtree: true });
+  // tables: the main fuel / ignition tables as big buttons, everything else in one list
+  var origTabs = tabs;
+  tabs = function () {
+    origTabs();
+    var box = $('tabs'), btns = Array.prototype.slice.call(box.querySelectorAll('button[data-t]')), main = 0, opt = '<option value="">ตารางอื่น ๆ…</option>', curOther = false;
+    box.classList.add('easy');
+    btns.forEach(function (b) {
+      var id = b.getAttribute('data-t'), t = DEF.filter(function (x) { return x.id == id; })[0];
+      var isMain = t && t.xa && t.ya && t.rows > 1 && t.cols > 1 && main < 4;
+      if (isMain) { main++; return; }
+      b.style.display = 'none';
+      var on = b.classList.contains('cur'); if (on) curOther = true;
+      opt += '<option value="' + id + '"' + (on ? ' selected' : '') + '>' + b.textContent + '</option>';
+    });
+    var sel = document.createElement('select'); sel.innerHTML = opt; sel.setAttribute('aria-label', 'ตารางอื่น ๆ');
+    if (curOther) sel.style.borderColor = 'var(--acc)';
+    sel.onchange = function () { var b = box.querySelector('button[data-t="' + sel.value + '"]'); if (b) b.click(); };
+    box.appendChild(sel);
+  };
+  apply();
+})();
 </script></body></html>
