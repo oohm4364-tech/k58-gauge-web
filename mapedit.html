@@ -84,6 +84,7 @@ td.live{outline:4px solid #fff;outline-offset:-4px;box-shadow:0 0 0 3px #00e5ff,
 <div class="row"><select id="hsel"><option value="afr">AFR (ADX)</option><option value="ign">SPARK ADVANCE</option><option value="inj">INJECTOR TIME</option></select>
 <select id="hview"><option value="last">ค่าล่าสุด</option><option value="avg">ค่าเฉลี่ย</option><option value="cnt">จำนวนครั้ง</option><option value="tgt">AFR เป้าหมาย</option><option value="err">ห่างจากเป้า %</option></select>
 <button id="hgo">เริ่มบันทึก</button><button id="hclr">ล้างตาราง</button></div>
+<div class="row"><span class="mut">แกนตาราง</span><select id="hax"><option value="bin">ตามไฟล์ BIN ที่เปิด (อัตโนมัติ)</option><option value="adx">แกนเดิม ADX</option></select><span id="haxInfo" class="mut"></span></div>
 <p id="hst" class="mut"></p>
 <div class="row"><span class="mut">AFR เป้าหมาย</span><label class="mut">ครูซ <input id="tgC" type="number" step="0.1" min="11" max="16" value="14.0"></label><label class="mut">กลาง <input id="tgM" type="number" step="0.1" min="11" max="16" value="13.2"></label><label class="mut">เปิดสุด <input id="tgW" type="number" step="0.1" min="11" max="16" value="12.8"></label></div>
 <div class="row"><button id="hsAll">เลือกทุกช่องที่มีค่า</button><button id="hsNone">ล้างที่เลือก</button><input id="tgO" type="number" step="0.1" min="11" max="16" placeholder="AFR"><button id="tgSet">ตั้งเป้าช่องที่เลือก</button><button id="tgClr">ล้างเป้าที่ตั้งเอง</button></div>
@@ -173,7 +174,7 @@ function load(buf,name){var d=new Uint8Array(buf),e='',m=null;
  orig=d;cur=new Uint8Array(d);cmp=null;cmpOn=false;clip=null;fname=name||'ecu.bin';undo=[];redo=[];sel=null;anchor=null;$('cinfo').textContent='';$('cfile').value='';$('pst').disabled=true;cmpUi();
  $('info').innerHTML='<span class="ok">เปิดแล้ว: '+esc(fname)+'</span> · รหัสไฟล์ '+sha256(d).slice(0,8)+' · '+esc(m.name)+' ('+m.sig.trim()+')'+
   (m.proven?'':'<br><span class="bad">รุ่นนี้ยังไม่เคยแฟลชด้วยบอร์ดนี้ ตำแหน่งแมพแปลงมาจาก XDF และตรวจกับไฟล์เดิมเพียงไฟล์เดียว ใช้กับกล่องสำรองเท่านั้น</span>'+(m.skipped&&m.skipped.length?'<br><span class="mut">ตารางที่ยังไม่รองรับ: '+esc(m.skipped.join(', '))+'</span>':''));
- $('edit').hidden=false;$('save').hidden=false;tabs();show(DEF[0]);APL=null;$('aput').disabled=true;fopts();return true}
+ $('edit').hidden=false;$('save').hidden=false;tabs();show(DEF[0]);APL=null;$('aput').disabled=true;fopts();if(typeof haxApply==='function')haxApply(true);return true}
 function tabs(){var h='',fo='';DEF.forEach(function(t){fo+='<option value="'+t.id+'"'+(t===tab?' selected':'')+'>'+esc(t.name)+'</option>'});if($('fst'))$('fst').innerHTML=fo;DEF.forEach(function(t){h+='<button data-t="'+t.id+'"'+(t===tab?' class="cur"':'')+'>'+esc(t.name)+'</button>'});
  h+='<button data-t="_sc"'+(tab==='_sc'?' class="cur"':'')+'>ค่าเดี่ยว</button>';$('tabs').innerHTML=h}
 function axLab(a,i){return(rdv(cur,a.off+i*(a.es||a.bits/8),a.bits,a.be)*a.k+a.o).toFixed(a.d)}
@@ -307,13 +308,26 @@ var HR=[800,1000,1100,1200,1300,1400,1500,1600,1800,2000,2250,2500,2750,3000,325
  HT={afr:{n:'AFR (ADX)',d:2},ign:{n:'SPARK ADVANCE',d:1},inj:{n:'INJECTOR TIME',d:2}},
  histOn=false,hd={},hcur=-1,hseq=-1,hn=0,hlast=0,AS=[],APL=null,aPrev=null,HS={},TO={};
 try{TO=JSON.parse(localStorage.getItem('k58afrTgt')||'{}')||{}}catch(e){TO={}}
-function hrow(k,i){return(k==='afr'&&i===16)?3700:HR[i]}
+// HAXES: the history grid uses the RPM / TPS breakpoints of the opened BIN, so a history cell IS the fuel-table cell
+var HNR=29,HNC=25,HRX=HR,HCX=HC,HAXB=false,HAXK='';
+try{if(localStorage.getItem('k58histAx')==='adx')document.getElementById('hax').value='adx'}catch(e){}
+function haxTable(){var t=null;if(typeof DEF==='undefined'||!cur)return null;DEF.forEach(function(x){if(!t&&x.xa&&x.ya&&x.bits==16&&x.rows>1&&x.cols>1)t=x});return t}
+function haxApply(ask){var mode=$('hax').value,t=mode==='bin'?haxTable():null,R,C;
+ if(t){R=axv(t.ya,t.rows).map(function(v){return Math.round(v)});C=axv(t.xa,t.cols).map(function(v){return Math.round(v*10)/10})}
+ var key=t?'bin:'+R.join(',')+'|'+C.join(','):'adx';
+ $('haxInfo').textContent=t?' · รอบ '+R[0]+'…'+R[R.length-1]+' ('+R.length+') · คันเร่ง '+C[0]+'…'+C[C.length-1]+' ('+C.length+') จาก '+t.name:(mode==='bin'?' · ยังไม่ได้เปิดไฟล์ BIN ใช้แกน ADX ไปก่อน':' · แกน ADX 29 × 25');
+ if(key===HAXK)return true;
+ if(ask&&hn>0&&!confirm('เปลี่ยนแกนตาราง ค่าที่บันทึกไว้จะถูกล้าง (ช่องจะไม่ตรงกันแล้ว) ทำต่อไหม?')){$('hax').value=HAXB?'bin':'adx';return false}
+ HAXK=key;HAXB=!!t;HRX=t?R:HR;HCX=t?C:HC;HNR=HRX.length;HNC=HCX.length;
+ try{TO=JSON.parse(localStorage.getItem(HAXB?'k58afrTgtBin':'k58afrTgt')||'{}')||{}}catch(e){TO={}}
+ histClear();histRender(true);return true}
+function hrow(k,i){return(!HAXB&&k==='afr'&&i===16)?3700:HRX[i]}
 function histClear(){hd={};for(var k in HT)hd[k]={l:{},s:{},n:{}};hcur=-1;hseq=-1;hn=0;AS=[];APL=null;aPrev=null;HS={};if($('aput'))$('aput').disabled=true}
 histClear();
 function hnear(arr,n,v){var b=0,bd=1e18;for(var i=0;i<n;i++){var d=Math.abs(arr(i)-v);if(d<bd){bd=d;b=i}}return b}
 function histFeed(){if(!histOn||!liveV||liveV.seq===hseq)return;hseq=liveV.seq;var v=liveV;if(isNaN(v.rpm)||isNaN(v.tps))return;
- var c=hnear(function(i){return HC[i]},25,v.tps),first=true,aid=-1;
- for(var k in HT){var x=v[k];if(x===undefined||x===null||isNaN(x))continue;var r=hnear(function(i){return hrow(k,i)},29,v.rpm),id=r*25+c,H=hd[k];
+ var c=hnear(function(i){return HCX[i]},HNC,v.tps),first=true,aid=-1;
+ for(var k in HT){var x=v[k];if(x===undefined||x===null||isNaN(x))continue;var r=hnear(function(i){return hrow(k,i)},HNR,v.rpm),id=r*HNC+c,H=hd[k];
   H.l[id]=x;H.s[id]=(H.s[id]||0)+x;H.n[id]=(H.n[id]||0)+1;if(k==='afr')aid=id;if(k===$('hsel').value)hcur=id}
  var a=v.afr;if(a!==undefined&&a!==null&&!isNaN(a)){var st=aPrev&&Math.abs(v.tps-aPrev.tps)<=2&&Math.abs(v.rpm-aPrev.rpm)<=250;aPrev={tps:v.tps,rpm:v.rpm};if(st&&AS.length<40000&&aid>=0)AS.push([v.rpm,v.tps,a,aid])}
  hn++;histUpd()}
@@ -325,9 +339,9 @@ function htxt(S,x){return(S.vw==='err'&&x>0?'+':'')+x.toFixed(S.d)}
 function histRender(force){var k=$('hsel').value,vw=$('hview').value;if(k!=='afr'&&(vw==='tgt'||vw==='err'))vw='avg';
  var S={k:k,vw:vw,d:vw==='cnt'?0:vw==='err'?1:HT[k].d,lo:1e18,hi:-1e18,live:hcur,tds:[]},id,x;
  $('hgo').textContent=histOn?'หยุดบันทึก':'เริ่มบันทึก';$('hgo').className=histOn?'on':'';hstTxt();
- for(id=0;id<725;id++){x=hval(S,id);if(x===null)continue;if(x<S.lo)S.lo=x;if(x>S.hi)S.hi=x}if(vw==='err'){S.lo=-15;S.hi=15}if(S.hi<=S.lo)S.hi=S.lo+1;
- var h='<tr><th>รอบ \\ คันเร่ง</th>';for(var c=0;c<25;c++)h+='<th>'+HC[c]+'</th>';h+='</tr>';
- for(var r=0;r<29;r++){h+='<tr><th>'+hrow(k,r)+'</th>';for(c=0;c<25;c++){id=r*25+c;x=hval(S,id);
+ for(id=0;id<HNR*HNC;id++){x=hval(S,id);if(x===null)continue;if(x<S.lo)S.lo=x;if(x>S.hi)S.hi=x}if(vw==='err'){S.lo=-15;S.hi=15}if(S.hi<=S.lo)S.hi=S.lo+1;
+ var h='<tr><th>รอบ \\ คันเร่ง</th>';for(var c=0;c<HNC;c++)h+='<th>'+HCX[c]+'</th>';h+='</tr>';
+ for(var r=0;r<HNR;r++){h+='<tr><th>'+hrow(k,r)+'</th>';for(c=0;c<HNC;c++){id=r*HNC+c;x=hval(S,id);
   var cl=(id===hcur?'live ':'')+(HS[id]?'hs ':'')+(k==='afr'&&TO[id]!==undefined?'to':''),ca=' data-id="'+id+'"'+(cl?' class="'+cl+'"':'');
   h+=x===null?'<td'+ca+'></td>':'<td'+ca+' style="background:'+hcol(S,x)+'">'+htxt(S,x)+'</td>'}h+='</tr>'}
  $('ht').innerHTML=h;var L=$('ht').querySelectorAll('td[data-id]');for(var i=0;i<L.length;i++)S.tds[+L[i].getAttribute('data-id')]=L[i];
@@ -340,6 +354,7 @@ function histUpd(){var S=HRS;hstTxt();if(!S||S.k!==$('hsel').value){histRender()
 $('hgo').onclick=function(){histOn=!histOn;pollSync()};
 $('hclr').onclick=function(){histClear();histRender(true)};
 $('hsel').onchange=$('hview').onchange=function(){hcur=-1;histRender(true)};
+$('hax').onchange=function(){try{localStorage.setItem('k58histAx',$('hax').value)}catch(e){}haxApply(true)};
 // Auto target AFR + fuel correction. Target comes from 3 user numbers (cruise / mid / WOT) blended by throttle.
 // Correction = measured AFR / target AFR, per cell of the chosen fuel table, from steady samples only. Capped at +-5% per round.
 // Applied only to the in-browser copy (undo works, nothing is written to the board or ECU until the user saves and flashes).
@@ -353,7 +368,7 @@ function fopts(){var s=$('fsel'),v=s.value,h='';if(!cur){s.innerHTML='<option va
  s.innerHTML=h||'<option value="">ไม่พบตารางน้ำมัน</option>';if(v)s.value=v;if(!s.value&&s.options.length)s.selectedIndex=0}
 function axv(a,n){var r=[];for(var i=0;i<n;i++)r.push(rdv(cur,a.off+i*(a.es||a.bits/8),a.bits,a.be)*a.k+a.o);return r}
 function anear(A,v){var b=0,bd=1e18;for(var i=0;i<A.length;i++){var d=Math.abs(A[i]-v);if(d<bd){bd=d;b=i}}return b}
-function tgtId(id,rpm,tps){if(TO[id]!==undefined)return TO[id];return tgtAfr(rpm===undefined?hrow('afr',(id/25)|0):rpm,tps===undefined?HC[id%25]:tps)}
+function tgtId(id,rpm,tps){if(TO[id]!==undefined)return TO[id];return tgtAfr(rpm===undefined?hrow('afr',(id/HNC)|0):rpm,tps===undefined?HCX[id%HNC]:tps)}
 function hsN(){var n=0;for(var k in HS)n++;return n}
 function hsInfo(){var n=hsN(),m=0;for(var k in TO)m++;$('hsInfo').textContent='แตะช่องในตาราง AFR เพื่อเลือก/ยกเลิก (กรอบประ) · '+(n?'เลือกอยู่ '+n+' ช่อง → คำนวณแก้เฉพาะช่องเหล่านี้':'ไม่ได้เลือก → คำนวณจากทุกช่องที่มีค่า AFR')+(m?' · ตั้งเป้าเอง '+m+' ช่อง (ขีดเส้นใต้ในมุมมอง AFR เป้าหมาย)':'')}
 function toSave(){try{localStorage.setItem('k58afrTgt',JSON.stringify(TO))}catch(e){}}
@@ -386,7 +401,7 @@ $('hsNone').onclick=function(){HS={};APL=null;$('aput').disabled=true;histRender
 $('tgSet').onclick=function(){var v=+$('tgO').value,n=0;if(!(v>=11&&v<=16)){$('aout').innerHTML='<span class="bad">ใส่ AFR เป้าหมาย 11–16 ก่อน</span>';return}for(var id in HS){TO[id]=v;n++}if(!n){$('aout').innerHTML='<span class="bad">แตะเลือกช่องในตาราง AFR ก่อน</span>';return}toSave();$('aout').innerHTML='<span class="ok">ตั้งเป้า '+v.toFixed(1)+' ให้ '+n+' ช่องแล้ว</span>';histRender(true)};
 $('tgClr').onclick=function(){var n=0;if(hsN()){for(var id in HS)if(TO[id]!==undefined){delete TO[id];n++}}else{for(var k in TO)n++;TO={}}toSave();$('aout').innerHTML='<span class="ok">ล้างเป้าที่ตั้งเอง '+n+' ช่อง'+(hsN()?' (เฉพาะที่เลือก)':'')+' กลับไปใช้ครูซ/กลาง/เปิดสุด</span>';histRender(true)};
 fopts();
-histRender(true);
+haxApply(false);
 
 // 3D surface (rows = rpm, columns = throttle, height = value). Drag to rotate, wheel / buttons to zoom. Own projection, no library.
 var g3=false,yaw=1.0,pit=0.62,zm3=1,drag3=null,ed3=false,rad3=0,sens3=1,ed3d=null,lastV=null;
