@@ -400,7 +400,7 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
   const SVC = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
   const RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';   // phone writes
   const TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';   // gauge notifies
-  const CHUNK = 180;                                    // iOS ATT MTU is 185 → 182 payload
+  const CHUNK = 100;                                    // write size that fits any iOS MTU (the gauge rejoins lines at \n)
   const enc = new TextEncoder();
   const ls = {
     get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
@@ -470,7 +470,7 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
       tx.addEventListener('characteristicvaluechanged', onNotify);
       await tx.startNotifications();
       ready = true; retries = 0; wq = Promise.resolve();
-      state('connected', CHUNK + 3);
+      state('connected', 185);   // the gauge also caps notifications to the real MTU
       Gps.linked(true);
     } catch (e) {
       ready = false;
