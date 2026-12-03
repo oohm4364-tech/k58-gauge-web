@@ -88,6 +88,7 @@ details summary{cursor:pointer;color:var(--neon);margin:6px 0}
 .tmid .ic svg{width:100%;height:100%}
 .tmid .meta{position:absolute;top:1.2vh;left:1vw;font:600 2.2vh system-ui;color:#bcd}
 #tHist{position:absolute;right:2vw;bottom:1vh;font:500 1.9vh system-ui;color:#cfd8ff;max-width:30vw;text-align:right}
+@media (orientation:portrait){#sm{flex-direction:column!important}#sm>div:first-child{flex:none!important;padding-top:40px}#sm>div:last-child{width:auto!important;flex-direction:row!important;flex-wrap:wrap}#sm>div:last-child>button{flex:1 1 30%}#sm>div:last-child>div{flex:1 1 100%}}
 html.wantLand body::after{content:"↻ หมุนโทรศัพท์เป็นแนวนอน";position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99;
   background:#ffb020;color:#000;padding:6px 14px;border-radius:20px;font-weight:700;pointer-events:none;display:none}
 @media (orientation:portrait){html.wantLand body::after{display:block}}
@@ -366,7 +367,7 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
 </div><div id="tHist"></div></div>
 <div id="sm" style="position:fixed;inset:0;z-index:36;display:none;background:#000;flex-direction:row;align-items:stretch">
   <div style="flex:1;display:flex;align-items:center;justify-content:center;min-width:0;position:relative">
-    <canvas id="smC" width="160" height="120" style="max-width:100%;max-height:100vh;aspect-ratio:4/3;height:100vh;background:#111;touch-action:none;border-radius:6px"></canvas>
+    <canvas id="smC" width="160" height="120" style="width:min(100%, calc(100vh * 4 / 3));height:auto;aspect-ratio:4/3;background:#111;touch-action:none;border-radius:6px"></canvas>
     <div id="smDot" style="position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid #ffb020;pointer-events:none;display:none"></div>
   </div>
   <div style="width:118px;display:flex;flex-direction:column;gap:8px;padding:8px;background:#0e1626">
@@ -1239,7 +1240,7 @@ window.K58 = (() => {
   let mzOn = false, statusAt = 0, binParts = 0;
   function binProgress() { return Math.min(100, Math.round(binParts * 100 / 342)); }
   function mapOpen() {
-    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796260509';
+    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796263532';
     mzOn = true; $('mz').style.display = 'flex';
   }
   function mapClose() { mzOn = false; $('mz').style.display = 'none'; liveFast(false); }
