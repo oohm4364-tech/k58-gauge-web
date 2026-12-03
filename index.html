@@ -779,7 +779,9 @@ window.K58 = (() => {
         }
         authed = true; setConn('on', 'เชื่อมต่อแล้ว');
         $('discCard').style.display = 'block';
-        await cmd('sub', { ms: 500, fast: 40 });
+        fastAt = 0; await cmd('sub', { ms: 500, fast: 40 });
+        // older gauge firmware has no fast frames: keep the full status at 4 per second there
+        setTimeout(() => { if (authed && !fastAt) cmd('sub', { ms: 250 }).catch(() => {}); }, 1500);
         loadSettings();
         if (current === 'conn') tab('dash');
       } catch (e) { toast(e.message, 'err'); }
@@ -1206,7 +1208,7 @@ window.K58 = (() => {
     if (authed) cmd('sub', { ms: 1000, fast: 0 }).catch(() => {});
     smNext(0);
   }
-  function smClose() { smOn = false; clearTimeout(smTimer); $('sm').style.display = 'none'; AndroidBle.setLandscape(false); if (authed) cmd('sub', { ms: 500, fast: 40 }).catch(() => {}); }
+  function smClose() { smOn = false; clearTimeout(smTimer); $('sm').style.display = 'none'; AndroidBle.setLandscape(false); if (authed) cmd('sub', { ms: fastAt ? 500 : 250, fast: 40 }).catch(() => {}); }
   function smKey(a) { cmd('ui', { a }).then(() => { smY = 0; smNext(200); }).catch(e => toast('✖ ' + e.message, 'err')); }
   function smHiRes() { smScale = smScale === 1 ? 2 : 1; $('smHi').textContent = smScale === 1 ? 'ภาพ: ชัด' : 'ภาพ: เร็ว'; smFrames = 0; smBytes = 0; smY = 0; smT0 = Date.now(); }
   function smPause() { smPaused = !smPaused; $('smRun').textContent = smPaused ? '▶ เล่นภาพ' : '⏸ หยุดภาพ'; if (!smPaused) smNext(0); }
@@ -1219,7 +1221,7 @@ window.K58 = (() => {
     mzOn = true; $('mz').style.display = 'flex';
   }
   function mapClose() { mzOn = false; $('mz').style.display = 'none'; liveFast(false); }
-  function liveFast(on) { if (authed) cmd('sub', { ms: 500, fast: on && mzOn ? 30 : 40 }).catch(() => {}); }
+  function liveFast(on) { if (authed) cmd('sub', { ms: fastAt ? 500 : (on && mzOn ? 150 : 250), fast: on && mzOn ? 30 : 40 }).catch(() => {}); }
   // same shape as /ecu-map/live: tps = raw*0.5 (map axis), tpsGauge = gauge %
   function liveSnap() {
     const d = lastStatus;
