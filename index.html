@@ -880,6 +880,7 @@ window.K58 = (() => {
     const d = Object.assign({}, lastStatus || {});
     d.rpm = a[0]; d.tps = a[1]; d.engine = a[2]; d.battery = a[3]; d.injector = a[4]; d.ignition = a[5];
     d.gpsSpeedKmh = a[6]; d.gpsFix = !!a[7]; d.afrAdx = a[8]; d.t17Seq = a[9]; d.tpsAdx = a[10];
+    if (a.length > 12) { d.tpsAngle = a[11]; d.tpsDeg = !!a[12]; }
     lastStatus = d; statusAt = fastAt = Date.now();
     if (fastRaf) return;                       // draw once per screen frame
     fastRaf = requestAnimationFrame(() => { fastRaf = 0; renderFast(lastStatus); renderGauge(lastStatus); });
@@ -1214,7 +1215,7 @@ window.K58 = (() => {
     // TPS (left top)
     g += `<text x="300" y="250" text-anchor="middle" class="glab" style="font-size:48px">TPS</text>`;
     g += `<text id="gTps" x="300" y="185" text-anchor="middle" class="gnum" style="font-size:64px">0</text>`;
-    g += `<text x="300" y="285" text-anchor="middle" class="gsm" style="font-size:22px;fill:#aaa">%</text>`;
+    g += `<text id="gTpsU" x="300" y="285" text-anchor="middle" class="gsm" style="font-size:22px;fill:#aaa">%</text>`;
     // Temp (right top)
     g += `<text id="gTemp" x="1240" y="150" text-anchor="middle" class="gnum" style="font-size:64px">--</text>`;
     g += `<text x="1240" y="190" text-anchor="middle" class="glab" style="font-size:28px">TEMP °C</text>`;
@@ -1255,7 +1256,9 @@ window.K58 = (() => {
     $('gSpd').textContent = d.gpsSpeedKmh === null ? '--' : Math.round(d.gpsSpeedKmh);
     $('gRpm').textContent = d.rpm === null ? '--' : Math.round(d.rpm);
     $('gSrc').textContent = (d.gpsPhone ? '📱 GPS ' : 'GPS ') + (d.gpsFix ? d.gpsSat + ' SAT' : 'NO FIX');
-    $('gTps').textContent = f1(d.tps, 0); setArc('tps', (d.tps || 0) / 100);
+    if (d.tpsDeg && d.tpsAngle !== null && d.tpsAngle !== undefined) {   // gauge set to TPS in degrees
+      $('gTps').textContent = f1(d.tpsAngle, 1); $('gTpsU').textContent = '°'; setArc('tps', (d.tps || 0) / 100);
+    } else { $('gTps').textContent = f1(d.tps, 0); $('gTpsU').textContent = '%'; setArc('tps', (d.tps || 0) / 100); }
     $('gTemp').textContent = f1(d.engine, 0); setArc('temp', ((d.engine || 40) - 40) / 80);
     $('gBat').textContent = f1(d.battery, 1); setArc('bat', ((d.battery || 10) - 10) / 5);
     $('gAfr').textContent = f1(d.afrAdx, 1);
@@ -1508,7 +1511,7 @@ window.K58 = (() => {
   let mzOn = false, statusAt = 0, binParts = 0;
   function binProgress() { return Math.min(100, Math.round(binParts * 100 / 342)); }
   function mapOpen() {
-    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796634507';
+    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796636513';
     mzOn = true; $('mz').style.display = 'flex';
   }
   function mapClose() { mzOn = false; $('mz').style.display = 'none'; liveFast(false); }
