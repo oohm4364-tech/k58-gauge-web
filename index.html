@@ -240,7 +240,7 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
     <button class="alt" onclick="K58.download('dtc',{a:'report'})">📥 ดาวน์โหลด DTC RAW REPORT</button>
   </div>
   <div class="card" id="clearCard"><h2>🗑 ลบโค้ดเสีย (DTC)</h2>
-    <p class="note">1) ดับเครื่อง &nbsp;2) เปิดกุญแจ ON ค้างไว้ &nbsp;3) กดปุ่มด้านล่าง — แอปจะอ่านโค้ดให้ก่อนแล้วลบให้อัตโนมัติ<br>ถ้ายังมีจุดเสียอยู่จริง โค้ดจะกลับมาอีก</p>
+    <p class="note">1) จอดรถนิ่ง ปล่อยเดินเบา (หรือดับเครื่อง เปิดกุญแจ ON) &nbsp;2) กดปุ่มด้านล่าง — แอปจะอ่านโค้ดให้ก่อนแล้วลบให้อัตโนมัติ<br>ถ้ายังมีจุดเสียอยู่จริง โค้ดจะกลับมาอีก</p>
     <p id="clearLock" class="err" style="display:none">🔒 เฟิร์มแวร์ในเกจยังล็อกการลบไว้ — อัปเฟิร์มแวร์ใหม่ก่อน</p>
     <button class="bad" id="clearBtn" style="font-size:18px;padding:14px" onclick="K58.clearDtc()">🗑 ลบโค้ดเสียตอนนี้</button>
     <div class="raw" id="clearRes" style="margin-top:8px">ยังไม่ได้ลบ</div>
@@ -1107,12 +1107,13 @@ window.K58 = (() => {
     if (!r || r === 'NOT ATTEMPTED') return 'ยังไม่ได้ลบ';
     if (r.indexOf('ACK') >= 0) return d.dtcScanActive ? '✔ ECU ตอบรับการลบแล้ว — กำลังอ่านโค้ดซ้ำ ' + d.dtcScanDone + '/22'
       : '✔ ECU ตอบรับการลบแล้ว · ECU accepted clear\nผลอ่านซ้ำ · Re-read: ' + (dtcCodes(d.dtc74).concat(dtcCodes(d.dtc73)).filter((c,i,a)=>a.indexOf(c)===i).map(c => c + ' ' + dtcName(c)[0]).join(', ') || 'ไม่มีโค้ด · No codes');
-    return '✖ ECU ไม่ตอบรับคำสั่งลบ — เช็คว่าดับเครื่อง/เปิดกุญแจ ON แล้วลองใหม่';
+    if (r.indexOf('ENGINE RUNNING') >= 0) return '✖ ECU ไม่ยอมลบตอนเครื่องติด — ดับเครื่อง เปิดกุญแจ ON แล้วกดใหม่';
+    return '✖ ECU ไม่ตอบรับคำสั่งลบ — เช็คว่าเปิดกุญแจ ON แล้วลองใหม่';
   }
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   async function clearDtc() {
     if (clearBusy) return;
-    if (!confirm('ลบโค้ดเสียใน ECU?\n\nเครื่องต้องดับ กุญแจ ON\nโค้ดที่ลบแล้วดูย้อนหลังไม่ได้')) return;
+    if (!confirm('ลบโค้ดเสียใน ECU?\n\nจอดรถนิ่ง (เดินเบาได้)\nโค้ดที่ลบแล้วดูย้อนหลังไม่ได้')) return;
     clearBusy = true; const res = $('clearRes'), btn = $('clearBtn'); btn.disabled = true;
     try {
       res.textContent = '① กำลังอ่านโค้ดก่อนลบ…';
@@ -1504,7 +1505,7 @@ window.K58 = (() => {
   let mzOn = false, statusAt = 0, binParts = 0;
   function binProgress() { return Math.min(100, Math.round(binParts * 100 / 342)); }
   function mapOpen() {
-    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796621996';
+    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796633852';
     mzOn = true; $('mz').style.display = 'flex';
   }
   function mapClose() { mzOn = false; $('mz').style.display = 'none'; liveFast(false); }
