@@ -338,7 +338,7 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
     </div>
     <button class="hold" id="espGo" data-ms="1500" disabled style="display:none">กดค้าง 1.5 วิ เพื่ออัปโหลด<i></i></button>
     <div style="border-top:1px solid #fff2;margin:12px 0 6px;padding-top:10px"><b>📶 ส่งทางบลูทูธ (ไม่ต้องใช้สาย)</b>
-      <p class="sub">ใช้ไฟล์ .ino.bin · ดับเครื่องก่อน · ใช้เวลาประมาณ 3–6 นาที ห้ามปิดแอประหว่างส่ง · ถ้าส่งไม่ครบ เกจใช้เฟิร์มแวร์เดิมต่อ ไม่พัง</p>
+      <p class="sub">ใช้ไฟล์ .ino.bin · ดับเครื่องก่อน · ใช้เวลาประมาณ 1–3 นาที ห้ามปิดแอประหว่างส่ง · ถ้าส่งไม่ครบ เกจใช้เฟิร์มแวร์เดิมต่อ ไม่พัง</p>
       <button id="fwGo" onclick="K58.fwOta()">📶 อัปเดตเฟิร์มแวร์ทางบลูทูธ</button>
       <div class="bar"><i id="fwBar"></i></div><div class="muted" id="fwSt">เลือกไฟล์ .ino.bin ด้านบนก่อน</div></div>
     <div class="bar"><i id="espBar"></i></div><div class="raw flog" id="espLog"></div>
@@ -555,10 +555,13 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
     if (!ready || !rxChar) return;
     const bytes = enc.encode(text.endsWith('\n') ? text : text + '\n');
     const c = rxChar;
+    const fast = / fw a=data&/.test(text) && c.writeValueWithoutResponse;
     wq = wq.then(async () => {
-      for (let o = 0; o < bytes.length; o += CHUNK) {
-        const part = bytes.slice(o, o + CHUNK);
-        if (c.writeValueWithResponse) await c.writeValueWithResponse(part); else await c.writeValue(part);
+      const step = fast ? 180 : CHUNK;          // iOS MTU 185 -> 182 bytes per packet
+      for (let o = 0; o < bytes.length; o += step) {
+        const part = bytes.slice(o, o + step);
+        if (fast) await c.writeValueWithoutResponse(part);
+        else if (c.writeValueWithResponse) await c.writeValueWithResponse(part); else await c.writeValue(part);
       }
     }).catch(e => { console.warn('write', e); });
   }
@@ -1026,7 +1029,7 @@ window.K58 = (() => {
       const md5 = md5hex(data);
       let r = await cmd('fw', { a: 'begin', size: data.length, md5 }, 15000);
       if (!r.ok) throw new Error(r.msg);
-      const CH = 384, WIN = 4;
+      const CH = 1536, WIN = 3;   // gauge keeps up to 3 chunks (8 KB buffer)
       let acked = 0;
       while (acked < data.length) {
         const sends = [];
@@ -1505,7 +1508,7 @@ window.K58 = (() => {
   let mzOn = false, statusAt = 0, binParts = 0;
   function binProgress() { return Math.min(100, Math.round(binParts * 100 / 342)); }
   function mapOpen() {
-    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796633852';
+    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796634507';
     mzOn = true; $('mz').style.display = 'flex';
   }
   function mapClose() { mzOn = false; $('mz').style.display = 'none'; liveFast(false); }

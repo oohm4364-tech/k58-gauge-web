@@ -89,10 +89,13 @@
     if (!ready || !rxChar) return;
     const bytes = enc.encode(text.endsWith('\n') ? text : text + '\n');
     const c = rxChar;
+    const fast = / fw a=data&/.test(text) && c.writeValueWithoutResponse;
     wq = wq.then(async () => {
-      for (let o = 0; o < bytes.length; o += CHUNK) {
-        const part = bytes.slice(o, o + CHUNK);
-        if (c.writeValueWithResponse) await c.writeValueWithResponse(part); else await c.writeValue(part);
+      const step = fast ? 180 : CHUNK;          // iOS MTU 185 -> 182 bytes per packet
+      for (let o = 0; o < bytes.length; o += step) {
+        const part = bytes.slice(o, o + step);
+        if (fast) await c.writeValueWithoutResponse(part);
+        else if (c.writeValueWithResponse) await c.writeValueWithResponse(part); else await c.writeValue(part);
       }
     }).catch(e => { console.warn('write', e); });
   }
