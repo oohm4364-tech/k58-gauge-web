@@ -221,20 +221,29 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
 
 <!-- ======================= DTC ======================= -->
 <section class="tab" id="t-dtc">
+  <div class="card" id="ecuCard"><h2>📟 ตัวอ่านกล่อง ECU · ECU Reader</h2>
+    <div id="ecuModel" style="font-size:17px;font-weight:700">รอเชื่อมกล่อง · Waiting for ECU</div>
+    <div class="muted" id="ecuMeta" style="font-size:12px;margin:2px 0 8px">--</div>
+    <div id="ecuVals" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>
+    <details style="margin-top:8px"><summary>RAW ไบต์จากกล่อง (ใช้เทียบค่า)</summary><div class="raw" id="ecuRaw" style="font-size:11px">--</div>
+      <p class="note">ไบต์ที่เปลี่ยนตอนบิดคันเร่ง = TPS · ตอนเครื่องร้อนขึ้น = อุณหภูมิ — ถ้าค่าไหนไม่ตรง ส่งภาพนี้มาให้แก้</p></details>
+    <p class="note">อ่านอย่างเดียว ไม่เขียนอะไรลงกล่อง · กล่องที่ไม่ใช่ K58 จะล็อกการแฟลช BIN ไว้</p>
+  </div>
   <button class="backRow" onclick="K58.tab('tools')">‹ เครื่องมือ</button>
   <div class="card"><h2>ECU Diagnostics · DTC</h2>
-    <div class="raw" id="dtcState">DTC: not read</div>
-    <p class="note">ข้อมูล DTC เป็น RAW HEX ยังไม่ยืนยันตารางแปลรหัสของ K58</p>
+    <div id="dtcList" style="margin-bottom:8px"></div>
+    <div class="raw" id="dtcState" style="font-size:11px;opacity:.7">DTC: not read</div>
+    <p class="note">74 = โค้ดปัจจุบัน (Current) · 73 = โค้ดที่จำไว้ (Memory) · ถ้าไม่มีในตาราง จะแสดงเลขรหัสให้เทียบคู่มือ</p>
     <button onclick="K58.act('dtc',{a:'read'})">READ PAGE (หน้าที่เลือก)</button>
     <button onclick="K58.act('dtc',{a:'scan'})">SCAN ALL 11 PAGES (74 + 73)</button>
     <button class="alt" onclick="K58.act('dtc',{a:'next'})">NEXT PAGE (1–11)</button>
     <button class="alt" onclick="K58.download('dtc',{a:'report'})">📥 ดาวน์โหลด DTC RAW REPORT</button>
   </div>
-  <div class="card" id="clearCard"><h2>Clear DTC</h2>
-    <p class="note">ดับเครื่อง เปิดกุญแจ ON และอ่าน DTC ให้สำเร็จก่อน จดรหัสไว้ก่อนลบ</p>
-    <p id="clearLock" class="err" style="display:none">🔒 เฟิร์มแวร์ล็อกการลบ DTC ไว้ (เหมือนหน้าเว็บ)</p>
-    <label>พิมพ์ CLEAR เพื่อยืนยัน</label><input id="clearTxt" autocomplete="off" placeholder="CLEAR">
-    <button class="bad" onclick="K58.clearDtc()">ยืนยัน CLEAR DTC</button>
+  <div class="card" id="clearCard"><h2>🗑 ลบโค้ดเสีย (DTC)</h2>
+    <p class="note">1) ดับเครื่อง &nbsp;2) เปิดกุญแจ ON ค้างไว้ &nbsp;3) กดปุ่มด้านล่าง — แอปจะอ่านโค้ดให้ก่อนแล้วลบให้อัตโนมัติ<br>ถ้ายังมีจุดเสียอยู่จริง โค้ดจะกลับมาอีก</p>
+    <p id="clearLock" class="err" style="display:none">🔒 เฟิร์มแวร์ในเกจยังล็อกการลบไว้ — อัปเฟิร์มแวร์ใหม่ก่อน</p>
+    <button class="bad" id="clearBtn" style="font-size:18px;padding:14px" onclick="K58.clearDtc()">🗑 ลบโค้ดเสียตอนนี้</button>
+    <div class="raw" id="clearRes" style="margin-top:8px">ยังไม่ได้ลบ</div>
   </div>
 </section>
 
@@ -319,15 +328,19 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
     <button class="alt" onclick="K58.usbCheck()">ตรวจสาย USB</button>
   </div>
 
-  <div class="card" style="display:none"><h2>① เฟิร์มแวร์เกจ (ESP32) ผ่านสาย USB</h2>
-    <p class="sub">สำหรับไฟล์โปรแกรมของเกจ (.ino.bin) เท่านั้น ไม่ใช่ไฟล์ ECU · แทน Arduino IDE / OTA · ต่อโทรศัพท์ → สาย OTG → ช่อง USB ของบอร์ดเกจ</p>
+  <div class="card"><h2>① อัปเดตเฟิร์มแวร์เกจทางบลูทูธ</h2>
+    <p class="sub">ส่งไฟล์เฟิร์มแวร์เกจ (.ino.bin) เข้าเกจทางบลูทูธ ไม่ต้องใช้สาย · ไม่ใช่ไฟล์ ECU</p>
     <button class="alt" onclick="AndroidBle.pickFile('esp')">เลือกไฟล์ .bin</button>
     <p class="muted" id="espFile">ยังไม่ได้เลือก · ใช้ .ino.bin (Sketch → Export Compiled Binary) หรือ .merged.bin</p>
-    <div class="chk">
+    <div class="chk" style="display:none">
       <label><input type="checkbox" id="espOta" checked>ล้าง otadata (ให้บอร์ดบูตโปรแกรมใหม่แน่นอน — แนะนำสำหรับ .ino.bin)</label>
       <label><input type="checkbox" id="espFast" checked>ความเร็วสูง 460800 (ถ้าล้มเหลวให้ปิดแล้วลองใหม่)</label>
     </div>
-    <button class="hold" id="espGo" data-ms="1500" disabled>กดค้าง 1.5 วิ เพื่ออัปโหลด<i></i></button>
+    <button class="hold" id="espGo" data-ms="1500" disabled style="display:none">กดค้าง 1.5 วิ เพื่ออัปโหลด<i></i></button>
+    <div style="border-top:1px solid #fff2;margin:12px 0 6px;padding-top:10px"><b>📶 ส่งทางบลูทูธ (ไม่ต้องใช้สาย)</b>
+      <p class="sub">ใช้ไฟล์ .ino.bin · ดับเครื่องก่อน · ใช้เวลาประมาณ 3–6 นาที ห้ามปิดแอประหว่างส่ง · ถ้าส่งไม่ครบ เกจใช้เฟิร์มแวร์เดิมต่อ ไม่พัง</p>
+      <button id="fwGo" onclick="K58.fwOta()">📶 อัปเดตเฟิร์มแวร์ทางบลูทูธ</button>
+      <div class="bar"><i id="fwBar"></i></div><div class="muted" id="fwSt">เลือกไฟล์ .ino.bin ด้านบนก่อน</div></div>
     <div class="bar"><i id="espBar"></i></div><div class="raw flog" id="espLog"></div>
   </div>
 
@@ -915,7 +928,8 @@ window.K58 = (() => {
     $('age').textContent = d.t20AgeMs === null ? 'T20 --' : 'T20 ' + d.t20AgeMs + 'ms';
     $('ecuId').textContent = d.ecuId || '--';
     const st = d.ecuIdStatus || 'OFFLINE';
-    $('ecuIdSt').textContent = st === 'VERIFIED' ? 'Honda K58-T81 ยืนยันแล้ว' : st === 'MISMATCH' ? 'ID ไม่ตรง K58-T81 — ห้ามใช้ไฟล์ BIN รุ่นนี้' : st;
+    $('ecuIdSt').textContent = st === 'VERIFIED' ? 'Honda K58-T81 ยืนยันแล้ว' : st === 'MISMATCH' ? 'กล่องรุ่นอื่น — อ่านค่า/โค้ดได้ ห้ามแฟลช BIN' : st;
+    ecuReader(d);
     $('ecuIdSt').className = st === 'VERIFIED' ? 'ok' : st === 'MISMATCH' ? 'amb' : 'muted';
     $('clock').textContent = 'TH TIME · ' + d.gpsTimeTH;
     $('tele').textContent = 'RPM ' + v(d.rpm) + ' | TPS ' + v(d.tps) + '% | TEMP ' + v(d.engine) + ' C | BAT ' + v(d.battery) + 'V\n'
@@ -926,6 +940,9 @@ window.K58 = (() => {
       + '\nECM T17 frames ' + d.t17Frames + ' | T20 frames ' + d.t20Frames + ' | T17 age ' + v(d.t17AgeMs) + 'ms';
     $('dtcState').textContent = d.dtcStatus + '\nPAGE ' + d.dtcPage + '/11 | ' + d.dtcScanDone + '/22 read' + (d.dtcScanActive ? ' (SCANNING)' : '') + '\n74: ' + d.dtc74 + '\n73: ' + d.dtc73;
     $('clearLock').style.display = d.dtcClearExperimental ? 'none' : 'block';
+    lastLive = d;
+    $('dtcList').innerHTML = dtcHtml(d);
+    if (d.dtcClearResult !== undefined && !clearBusy) $('clearRes').textContent = clearText(d);
     $('touchSt').textContent = d.touchCalActive ? ('กำลังสอบเทียบ ' + d.touchStep + '/5 — แตะกากบาทบนจอเกจ') : (d.touchReady ? 'สัมผัสพร้อมใช้งาน' : 'ยังไม่ได้สอบเทียบ');
     $('modeNow').textContent = 'ขณะนี้: ' + (d.activeTheme === 'night' ? 'กลางคืน' : 'กลางวัน') + (d.displayMode === 'auto' ? ' (อัตโนมัติ GPS)' : ' (กำหนดเอง)');
   }
@@ -955,9 +972,170 @@ window.K58 = (() => {
     if (action === 'reset' && !confirm('คืนค่า LCD เริ่มต้น?')) return;
     act('lcd', { action, invert: $('lcdInvert').value, swap: $('lcdSwap').value, day: $('lcdDay').value, night: $('lcdNight').value });
   }
-  function clearDtc() {
-    if ($('clearTxt').value !== 'CLEAR') { toast('พิมพ์ CLEAR ให้ถูกต้อง', 'err'); return; }
-    if (confirm('ยืนยันลบรหัส DTC ใน ECM? ข้อมูลวินิจฉัยจะหายไป')) act('dtc', { a: 'clear', confirm: 'CLEAR' });
+  function ecuReader(d) {
+    const online = d.t17AgeMs != null && d.t17AgeMs < 2000 && d.rpm != null;
+    const st = d.ecuIdStatus || 'OFFLINE';
+    let model = 'รอเชื่อมกล่อง · Waiting for ECU';
+    if (online) model = st === 'VERIFIED' ? '✔ Honda K58-T81' : d.ecuTable === '17' ? 'Honda Keihin (Table 17)' : 'Honda Keihin รุ่นเก่า (Table ' + d.ecuTable + ') · เช่น S3/KWW' + (st === 'MISMATCH' ? ' · ไม่ใช่ K58' : '');
+    $('ecuModel').textContent = model;
+    $('ecuModel').className = online ? 'ok' : 'muted';
+    $('ecuMeta').textContent = 'ECU ID ' + (d.ecuId || '--') + ' · Table ' + (d.ecuTable || '--') + ' · ' + (d.t17Frames || 0) + ' frames';
+    const f = (x, u, p) => x == null ? '--' : (typeof x === 'number' ? x.toFixed(p || 0) : x) + ' ' + u;
+    const it = [['รอบ · RPM', f(d.rpm, 'rpm')], ['คันเร่ง · TPS', f(d.tps, '%', 1)], ['อุณหภูมิ · Temp', f(d.engine, '°C')], ['แบต · Battery', f(d.battery, 'V', 1)],
+      ['หัวฉีด · Injector', f(d.injector, 'ms', 2)], ['ไฟจุดระเบิด · Ignition', f(d.ignition, '°', 1)], ['ความเร็ว ECU · Speed', f(d.ecuSpeed, 'km/h')], ['สถานะ · Status', online ? 'ONLINE' : 'OFFLINE']];
+    $('ecuVals').innerHTML = it.map(x => '<div style="background:#0006;border-radius:10px;padding:8px"><div class="muted" style="font-size:11px">' + x[0] + '</div><b style="font-size:18px">' + x[1] + '</b></div>').join('');
+    const raw = String(d.ecuRaw || '').trim();
+    $('ecuRaw').textContent = raw ? raw.split(' ').map((b, i) => '[' + (i + 4) + ']' + b).join('  ') : '--';
+  }
+  // ---- gauge firmware over Bluetooth ----
+  function md5hex(bytes) {
+    const K = new Int32Array(64), S = [7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+    for (let i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) | 0;
+    const n = bytes.length, total = ((n + 8) >> 6) + 1, w = new Int32Array(total * 16);
+    for (let i = 0; i < n; i++) w[i >> 2] |= bytes[i] << ((i % 4) * 8);
+    w[n >> 2] |= 0x80 << ((n % 4) * 8);
+    w[total * 16 - 2] = (n * 8) | 0; w[total * 16 - 1] = Math.floor(n / 536870912);
+    let a = 1732584193, b = -271733879, c = -1732584194, d = 271733878;
+    for (let o = 0; o < w.length; o += 16) {
+      let A = a, B = b, C = c, D = d;
+      for (let i = 0; i < 64; i++) {
+        let f, g;
+        if (i < 16) { f = (B & C) | (~B & D); g = i; } else if (i < 32) { f = (D & B) | (~D & C); g = (5 * i + 1) % 16; }
+        else if (i < 48) { f = B ^ C ^ D; g = (3 * i + 5) % 16; } else { f = C ^ (B | ~D); g = (7 * i) % 16; }
+        const t = D; D = C; C = B;
+        const x = (A + f + K[i] + w[o + g]) | 0;
+        B = (B + ((x << S[i]) | (x >>> (32 - S[i])))) | 0; A = t;
+      }
+      a = (a + A) | 0; b = (b + B) | 0; c = (c + C) | 0; d = (d + D) | 0;
+    }
+    return [a, b, c, d].map(v => { let s = ''; for (let i = 0; i < 4; i++) s += ((v >>> (i * 8)) & 255).toString(16).padStart(2, '0'); return s; }).join('');
+  }
+  let fwBusy = false;
+  async function fwOta() {
+    const f = files.esp;
+    if (!f) { toast('เลือกไฟล์ .ino.bin ก่อน', 'err'); return; }
+    if (f.kind !== 'app') { toast('ใช้ได้เฉพาะไฟล์ .ino.bin (ไม่ใช่ merged/ECU)', 'err'); return; }
+    if (!authed) { toast('ต่อเกจทางบลูทูธก่อน', 'err'); return; }
+    if (fwBusy) return;
+    if (!confirm('อัปเดตเฟิร์มแวร์เกจทางบลูทูธ?\n\n' + f.name + ' (' + fmtSize(f.size) + ')\nดับเครื่องก่อน · ห้ามปิดแอปจนเสร็จ')) return;
+    fwBusy = true; $('fwGo').disabled = true;
+    const st = $('fwSt'), bar = $('fwBar'), t0 = Date.now();
+    try {
+      st.textContent = 'กำลังเตรียมไฟล์…';
+      const data = b64ToBytes(AndroidBle.fileBase64('esp'));
+      const md5 = md5hex(data);
+      let r = await cmd('fw', { a: 'begin', size: data.length, md5 }, 15000);
+      if (!r.ok) throw new Error(r.msg);
+      const CH = 384, WIN = 4;
+      let acked = 0;
+      while (acked < data.length) {
+        const sends = [];
+        for (let k = 0, off = acked; k < WIN && off < data.length; k++, off += CH)
+          sends.push(cmd('fw', { a: 'data', off, d: bytesToB64(data.subarray(off, off + CH)) }, 10000));
+        const res = await Promise.all(sends.map(p => p.catch(e => ({ ok: false, msg: e.message }))));
+        let next = acked;
+        for (const x of res) {
+          if (x.ok) { next = Math.max(next, x.data.got); continue; }
+          const m = /^off (\d+)$/.exec(x.msg || '');
+          if (m) { next = Math.max(next, +m[1]); continue; }   // resend from where the gauge is
+          if (/timeout/.test(x.msg || '')) continue;
+          throw new Error(x.msg);
+        }
+        if (next === acked) { const q = await cmd('fw', { a: 'info' }); if (q.ok) next = q.data.got; if (!q.ok || !q.data.active) throw new Error('การส่งหยุดกลางทาง'); }
+        acked = next;
+        const pct = acked * 100 / data.length, sec = (Date.now() - t0) / 1000;
+        bar.style.width = pct.toFixed(1) + '%';
+        st.textContent = 'กำลังส่ง ' + pct.toFixed(1) + '% · ' + Math.round(acked / 1024) + '/' + Math.round(data.length / 1024) + ' KB · เหลือประมาณ ' + Math.max(0, Math.round(sec / Math.max(acked, 1) * (data.length - acked))) + ' วิ';
+      }
+      st.textContent = 'ตรวจไฟล์ในเกจ (MD5)…';
+      r = await cmd('fw', { a: 'end' }, 20000);
+      if (!r.ok) throw new Error(r.msg);
+      st.textContent = '✔ อัปเดตสำเร็จ เกจกำลังรีสตาร์ท แล้วจะต่อบลูทูธใหม่เอง';
+      toast('✔ อัปเดตเฟิร์มแวร์สำเร็จ', 'ok');
+    } catch (e) {
+      st.textContent = '✖ ' + e.message + ' — เกจยังใช้เฟิร์มแวร์เดิม';
+      toast('✖ ' + e.message, 'err');
+      try { await cmd('fw', { a: 'abort' }); } catch (_) { }
+    } finally { fwBusy = false; $('fwGo').disabled = false; }
+  }
+  let clearBusy = false, lastLive = null;
+  const DTC_TXT = {
+    '1-1':['เซ็นเซอร์ MAP แรงดันต่ำ','MAP sensor circuit low voltage'],
+    '1-2':['เซ็นเซอร์ MAP แรงดันสูง','MAP sensor circuit high voltage'],
+    '2-1':['เซ็นเซอร์ MAP ทำงานผิดปกติ (ท่อแวคคั่มรั่ว/หลุด)','MAP sensor performance problem'],
+    '7-1':['เซ็นเซอร์อุณหภูมิเครื่อง (ECT/EOT) แรงดันต่ำ','ECT/EOT sensor circuit low voltage'],
+    '7-2':['เซ็นเซอร์อุณหภูมิเครื่อง (ECT/EOT) แรงดันสูง','ECT/EOT sensor circuit high voltage'],
+    '8-1':['เซ็นเซอร์ลิ้นเร่ง (TPS) แรงดันต่ำ','TP sensor circuit low voltage'],
+    '8-2':['เซ็นเซอร์ลิ้นเร่ง (TPS) แรงดันสูง','TP sensor circuit high voltage'],
+    '9-1':['เซ็นเซอร์อุณหภูมิอากาศ (IAT) แรงดันต่ำ','IAT sensor circuit low voltage'],
+    '9-2':['เซ็นเซอร์อุณหภูมิอากาศ (IAT) แรงดันสูง','IAT sensor circuit high voltage'],
+    '11-1':['เซ็นเซอร์ความเร็ว ไม่มีสัญญาณ','Vehicle speed sensor no signal'],
+    '12-1':['วงจรหัวฉีดผิดปกติ','Injector circuit malfunction'],
+    '21-1':['เซ็นเซอร์ O2 แรงดันต่ำ','O2 sensor low voltage'],
+    '21-2':['เซ็นเซอร์ O2 แรงดันสูง','O2 sensor high voltage'],
+    '23-1':['ฮีตเตอร์เซ็นเซอร์ O2 ผิดปกติ','O2 sensor heater malfunction'],
+    '29-1':['วาล์วรอบเดินเบา (IACV) ผิดปกติ','IACV circuit malfunction'],
+    '33-2':['หน่วยความจำ EEPROM ในกล่องเสีย','ECM EEPROM malfunction'],
+    '52-1':['เซ็นเซอร์ข้อเหวี่ยง (CKP) ไม่มีสัญญาณ','CKP sensor no signal'],
+    '54-1':['เซ็นเซอร์ล้ม (Bank angle) แรงดันต่ำ','Bank angle sensor circuit low voltage'],
+    '54-2':['เซ็นเซอร์ล้ม (Bank angle) แรงดันสูง','Bank angle sensor circuit high voltage']
+  };
+  const DTC_MAIN = {1:['เซ็นเซอร์ MAP','MAP sensor'],2:['เซ็นเซอร์ MAP','MAP sensor'],7:['เซ็นเซอร์อุณหภูมิเครื่อง','Engine temp sensor'],8:['เซ็นเซอร์ลิ้นเร่ง TPS','TP sensor'],
+    9:['เซ็นเซอร์อุณหภูมิอากาศ','IAT sensor'],11:['เซ็นเซอร์ความเร็ว','Speed sensor'],12:['หัวฉีด','Injector'],21:['เซ็นเซอร์ O2','O2 sensor'],23:['ฮีตเตอร์ O2','O2 heater'],
+    29:['วาล์วรอบเดินเบา','IACV'],33:['EEPROM','EEPROM'],52:['เซ็นเซอร์ข้อเหวี่ยง','CKP sensor'],54:['เซ็นเซอร์ล้ม','Bank angle sensor']};
+  function dtcCodes(hex) {
+    const b = String(hex || '').trim().split(/\s+/).map(x => parseInt(x, 16)).filter(x => !isNaN(x));
+    const out = [];
+    for (let j = 1; j + 1 < b.length; j += 2) if (b[j]) out.push(b[j] + '-' + b[j + 1]);
+    return out;
+  }
+  function dtcName(c) {
+    if (DTC_TXT[c]) return DTC_TXT[c];
+    const m = DTC_MAIN[parseInt(c)];
+    return m ? [m[0] + ' ผิดปกติ (รหัสย่อย ' + c.split('-')[1] + ')', m[1] + ' malfunction'] : ['ไม่มีในตาราง — ดูคู่มือ', 'Unknown code — see service manual'];
+  }
+  function dtcHtml(d) {
+    const cur = dtcCodes(d.dtc74), mem = dtcCodes(d.dtc73).filter(c => cur.indexOf(c) < 0);
+    if (!String(d.dtc74 || '').match(/[0-9A-F]{2}/i)) return '<div class="muted">ยังไม่ได้อ่านโค้ด · Not read yet</div>';
+    if (!cur.length && !mem.length) return '<div class="ok" style="font-size:18px;font-weight:700">✔ ไม่มีโค้ดเสีย<br><span style="font-size:13px">No trouble codes</span></div>';
+    const row = (c, tag, col) => { const n = dtcName(c); return '<div style="border-left:4px solid ' + col + ';padding:6px 10px;margin:6px 0;background:#0006;border-radius:8px">'
+      + '<b style="font-size:20px">' + c + '</b> <span style="font-size:11px;color:' + col + '">' + tag + '</span><br>' + n[0] + '<br><span class="muted" style="font-size:12px">' + n[1] + '</span></div>'; };
+    return cur.map(c => row(c, 'ปัจจุบัน · CURRENT', '#ff5c6c')).join('') + mem.map(c => row(c, 'ในความจำ · MEMORY', '#f5b942')).join('');
+  }
+  function clearText(d) {
+    const r = String(d.dtcClearResult || '');
+    if (!r || r === 'NOT ATTEMPTED') return 'ยังไม่ได้ลบ';
+    if (r.indexOf('ACK') >= 0) return d.dtcScanActive ? '✔ ECU ตอบรับการลบแล้ว — กำลังอ่านโค้ดซ้ำ ' + d.dtcScanDone + '/22'
+      : '✔ ECU ตอบรับการลบแล้ว · ECU accepted clear\nผลอ่านซ้ำ · Re-read: ' + (dtcCodes(d.dtc74).concat(dtcCodes(d.dtc73)).filter((c,i,a)=>a.indexOf(c)===i).map(c => c + ' ' + dtcName(c)[0]).join(', ') || 'ไม่มีโค้ด · No codes');
+    return '✖ ECU ไม่ตอบรับคำสั่งลบ — เช็คว่าดับเครื่อง/เปิดกุญแจ ON แล้วลองใหม่';
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  async function clearDtc() {
+    if (clearBusy) return;
+    if (!confirm('ลบโค้ดเสียใน ECU?\n\nเครื่องต้องดับ กุญแจ ON\nโค้ดที่ลบแล้วดูย้อนหลังไม่ได้')) return;
+    clearBusy = true; const res = $('clearRes'), btn = $('clearBtn'); btn.disabled = true;
+    try {
+      res.textContent = '① กำลังอ่านโค้ดก่อนลบ…';
+      let r = await cmd('dtc', { a: 'read' });
+      if (!r.ok) throw new Error(r.msg);
+      for (let i = 0; i < 4; i++) {
+        await sleep(900);
+        res.textContent = '② กำลังส่งคำสั่งลบ…';
+        r = await cmd('dtc', { a: 'clear', confirm: 'CLEAR' });
+        if (r.ok || !/อ่าน/.test(r.msg || '')) break;
+      }
+      if (!r.ok) throw new Error(r.msg);
+      res.textContent = '③ รอ ECU ตอบ…';
+      for (let i = 0; i < 40; i++) {
+        await sleep(400);
+        const d = lastLive;
+        if (!d) continue;
+        const t = String(d.dtcClearResult || '');
+        if (t.indexOf('NO VALID') >= 0) { res.textContent = clearText(d); toast('ECU ไม่ตอบรับคำสั่งลบ', 'err'); return; }
+        if (t.indexOf('ACK') >= 0) { res.textContent = clearText(d); if (!d.dtcScanActive) { toast('✔ ลบโค้ดแล้ว', 'ok'); return; } }
+      }
+    } catch (e) { res.textContent = '✖ ' + e.message; toast('✖ ' + e.message, 'err'); }
+    finally { clearBusy = false; btn.disabled = false; }
   }
 
   // ---------- log ----------
@@ -1326,7 +1504,7 @@ window.K58 = (() => {
   let mzOn = false, statusAt = 0, binParts = 0;
   function binProgress() { return Math.min(100, Math.round(binParts * 100 / 342)); }
   function mapOpen() {
-    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796264616';
+    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796621996';
     mzOn = true; $('mz').style.display = 'flex';
   }
   function mapClose() { mzOn = false; $('mz').style.display = 'none'; liveFast(false); }
@@ -1547,7 +1725,7 @@ window.K58 = (() => {
   setTimeout(() => { if (last) connect(last); }, 400);   // auto-reconnect to the last gauge
 
   return { onLine, onEvent, scan, connect, disconnect, act, confirmAct, download, tab, back, savePin,
-           saveSettings, saveRace, lcd, setPhoneGps, binProgress, vdOpen, vdClose, smOpen, smClose, smKey, smHiRes, smPause, rcOpen, rcClose, rcAct, rcSlot, axSet, mapOpen, mapClose, liveSnap, liveFast, binFromGauge, ecuFileBytes, gaugeOpen, gaugeClose, topOpen, topClose, topClear, topShare, usbCheck, binUpload, gfArm, gfStart, ecuInfo, flashStop, clearDtc, logPause, logSave, get last() { return last; } };
+           saveSettings, saveRace, lcd, setPhoneGps, binProgress, vdOpen, vdClose, smOpen, smClose, smKey, smHiRes, smPause, rcOpen, rcClose, rcAct, rcSlot, axSet, mapOpen, mapClose, liveSnap, liveFast, binFromGauge, ecuFileBytes, gaugeOpen, gaugeClose, topOpen, topClose, topClear, topShare, usbCheck, binUpload, fwOta, gfArm, gfStart, ecuInfo, flashStop, clearDtc, logPause, logSave, get last() { return last; } };
 })();
 </script>
 </body></html>
