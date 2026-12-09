@@ -911,8 +911,40 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
     emit('file', j);
   }
   function download(name, blob) {
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
-    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!ios) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      return;
+    }
+    saveSheet(name, blob);
+  }
+  // SAVE_PHONE: iPhone browsers (Bluefy, Safari) ignore <a download>; offer the system share sheet ("Save to Files").
+  function saveSheet(name, blob) {
+    const old = document.getElementById('k58Save'); if (old) old.remove();
+    const file = new File([blob], name, { type: 'application/octet-stream' });
+    const url = URL.createObjectURL(blob);
+    const w = document.createElement('div'); w.id = 'k58Save';
+    w.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center';
+    w.innerHTML = '<div style="background:#16213a;color:#e8eefc;border:1px solid #31425f;border-radius:16px 16px 0 0;padding:18px 16px 26px;width:100%;max-width:520px;font:15px system-ui">'
+      + '<div style="font-weight:700;font-size:17px;margin-bottom:4px">บันทึกลงโทรศัพท์</div>'
+      + '<div style="color:#9fb0cc;margin-bottom:14px;word-break:break-all">' + name.replace(/[<>&]/g, '') + ' · ' + blob.size.toLocaleString() + ' ไบต์</div>'
+      + '<button id="k58SaveShare" style="width:100%;padding:14px;border:0;border-radius:12px;background:#2ec8b0;color:#05221d;font-weight:700;font-size:16px;margin-bottom:10px">บันทึกลงแอปไฟล์ (Files)</button>'
+      + '<a id="k58SaveOpen" href="' + url + '" download="' + name.replace(/"/g, '') + '" target="_blank" style="display:block;text-align:center;padding:13px;border:1px solid #31425f;border-radius:12px;color:#e8eefc;text-decoration:none;margin-bottom:10px">เปิด / ดาวน์โหลดแบบเบราว์เซอร์</a>'
+      + '<div id="k58SaveMsg" style="color:#9fb0cc;font-size:13px;margin-bottom:10px">กด "บันทึกลงแอปไฟล์" แล้วเลือก "บันทึกไปยังแอปไฟล์" (Save to Files) → เลือกโฟลเดอร์ → บันทึก</div>'
+      + '<button id="k58SaveClose" style="width:100%;padding:12px;border:0;border-radius:12px;background:#24324f;color:#e8eefc">ปิด</button></div>';
+    document.body.appendChild(w);
+    const msg = t => { document.getElementById('k58SaveMsg').textContent = t; };
+    const close = () => { w.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); };
+    document.getElementById('k58SaveClose').onclick = close;
+    w.onclick = e => { if (e.target === w) close(); };
+    document.getElementById('k58SaveShare').onclick = () => {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: name })
+          .then(() => { msg('บันทึกแล้ว: ' + name); setTimeout(close, 1200); })
+          .catch(e => { if (!/abort|cancel/i.test(String(e && e.name) + e)) msg('แชร์ไม่สำเร็จ: ' + (e && e.message || e) + ' — ลองปุ่ม "เปิด / ดาวน์โหลด"'); });
+      } else msg('เบราว์เซอร์นี้ไม่มีเมนูแชร์ไฟล์ — กด "เปิด / ดาวน์โหลดแบบเบราว์เซอร์" แทน (ใน Safari จะมีปุ่มดาวน์โหลด)');
+    };
   }
   const NO_USB = 'iPhone / เว็บ ใช้สาย USB-OTG ไม่ได้ — ใช้แอป Android หรือแฟลชผ่านเกจ (②)';
 
@@ -1763,7 +1795,7 @@ window.K58 = (() => {
   let mzOn = false, statusAt = 0, binParts = 0;
   function binProgress() { return Math.min(100, Math.round(binParts * 100 / 342)); }
   function mapOpen() {
-    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796636513';
+    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796824585';
     mzOn = true; $('mz').style.display = 'flex';
   }
   function mapClose() { mzOn = false; $('mz').style.display = 'none'; liveFast(false); }
