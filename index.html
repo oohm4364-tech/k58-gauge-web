@@ -1071,19 +1071,26 @@ window.K58 = (() => {
   // FW_BINARY: raw packets [u32 offset LE][bytes] on their own characteristic, streamed with a
   // 12 KB window, optionally raw-deflate compressed; the gauge acks every 2 KB and asks for a
   // rewind when a packet was lost. Returns false when the gauge does not know this method.
-  async function fwBinary(data, md5, canZ, st, bar, t0) {
+  async function fwBinary(data, md5, canZ, st, bar, t0, mtu) {
     let stream = data, z = 0;
-    if (canZ && window.CompressionStream) {
-      try {
-        st.textContent = 'กำลังบีบอัดไฟล์…';
-        const zb = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
-        if (zb.length < data.length * 0.97) { stream = zb; z = 1; }
-      } catch (_) { }
+    if (canZ) {   // ZLIB_JS: the browser's own compressor, else pako (bundled, MIT) - Bluefy has none
+      st.textContent = 'กำลังบีบอัดไฟล์…';
+      let zb = null;
+      if (window.CompressionStream) {
+        try { zb = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); } catch (_) { zb = null; }
+      }
+      if (!zb) {
+        try {
+          if (!window.pako) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'pako_deflate.min.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+          zb = window.pako.deflateRaw(data, { level: 9 });
+        } catch (_) { zb = null; }
+      }
+      if (zb && zb.length < data.length * 0.97) { stream = zb; z = 1; }
     }
     const r = await cmd('fw', { a: 'begin2', size: data.length, len: stream.length, z, md5 }, 15000, 3, true);
     if (!r.ok) { if (/a = info/.test(r.msg || '')) return false; throw new Error(r.msg); }
-    const PAY = 176, WINB = 12288, L = stream.length;
-    let par = !!AndroidBle.fwRawPar;
+    const PAY = Math.max(16, Math.min(240, (mtu || 185) - 7)), WINB = 12288, L = stream.length;
+    let par = false;   // parallel writes lost packets on Bluefy: one at a time
     let sent = 0, acked = 0, need = -1, err = null, lastProg = Date.now(), wake = null, rewinds = 0, lastNeed = -1, lastNeedAt = 0;
     fwAckFn = m => {
       if (m.err) err = m.err;
@@ -1145,7 +1152,7 @@ window.K58 = (() => {
       let viaBin = false;
       if (AndroidBle.fwRawOk && AndroidBle.fwRawOk()) {   // FW_BINARY when both sides support it
         const qi = await cmd('fw', { a: 'info' }, 4000, 3, true).catch(() => null);
-        if (qi && qi.ok && qi.data.bin) viaBin = await fwBinary(data, md5, !!qi.data.z, st, bar, t0);
+        if (qi && qi.ok && qi.data.bin) viaBin = await fwBinary(data, md5, !!qi.data.z, st, bar, t0, qi.data.mtu);
       }
       if (!viaBin) {
       r = await cmd('fw', { a: 'begin', size: data.length, md5 }, 15000);
@@ -1648,7 +1655,7 @@ window.K58 = (() => {
   let mzOn = false, statusAt = 0, binParts = 0;
   function binProgress() { return Math.min(100, Math.round(binParts * 100 / 342)); }
   function mapOpen() {
-    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796899620';
+    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796900227';
     mzOn = true; $('mz').style.display = 'flex';
   }
   function mapClose() { mzOn = false; $('mz').style.display = 'none'; liveFast(false); }
