@@ -1073,13 +1073,19 @@ window.K58 = (() => {
       let r = await cmd('fw', { a: 'begin', size: data.length, md5 }, 15000);
       if (!r.ok) throw new Error(r.msg);
       // OTA_STALL_FIX: fast mode first; the first lost chunk switches to safe mode for the rest
-      const CH = 1536;
+      // FIT_LINE: the gauge drops any line over 2600 chars; 0xFF-heavy parts of the file turn into
+      // '%2F%2F…' and grow 3x, so each chunk is sized to keep its whole line under ~2400 chars
+      const MAXB = 1536, LIM = 2400;
+      const encLen = (off, n) => (id => id.length)('99999 fw ' + qs({ a: 'data', off, d: bytesToB64(data.subarray(off, off + n)) }));
+      const chunkLen = off => { let n = Math.min(MAXB, data.length - off); while (n > 3 && encLen(off, n) > LIM) n = Math.max(3, Math.floor(n * LIM / encLen(off, n) / 3) * 3 - 3); return n; };
       let WIN = 3, safe = false, acked = 0, lastProg = Date.now(), lost = 0;
       window.k58OtaBusy = true; window.k58FwSafe = false;
       while (acked < data.length) {
         const sends = [];
-        for (let k = 0, off = acked; k < WIN && off < data.length; k++, off += CH)
-          sends.push(cmd('fw', { a: 'data', off, d: bytesToB64(data.subarray(off, off + CH)) }, safe ? 5000 : 3000, 3, true));
+        for (let k = 0, off = acked, n; k < WIN && off < data.length; k++, off += n) {
+          n = chunkLen(off);
+          sends.push(cmd('fw', { a: 'data', off, d: bytesToB64(data.subarray(off, off + n)) }, safe ? 5000 : 3000, 3, true));
+        }
         const res = await Promise.all(sends.map(p => p.catch(e => ({ ok: false, msg: e.message }))));
         let next = acked, bad = false;
         for (const x of res) {
@@ -1563,7 +1569,7 @@ window.K58 = (() => {
   let mzOn = false, statusAt = 0, binParts = 0;
   function binProgress() { return Math.min(100, Math.round(binParts * 100 / 342)); }
   function mapOpen() {
-    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796896289';
+    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796897094';
     mzOn = true; $('mz').style.display = 'flex';
   }
   function mapClose() { mzOn = false; $('mz').style.display = 'none'; liveFast(false); }
