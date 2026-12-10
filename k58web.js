@@ -267,6 +267,7 @@
     disconnect() { wantLink = false; clearTimeout(retryTimer); try { dev && dev.gatt.connected && dev.gatt.disconnect(); } catch (e) { } ready = false; state('idle'); },
     send(line) { writeLine(line); },
     fwRawOk() { return !!(ready && fwChar && fwChar.writeValueWithoutResponse); },
+    fwRawPar(pkt) { return fwChar.writeValueWithoutResponse(pkt); },   // not queued: several per connection event
     fwRaw(pkt) {   // one raw firmware packet, in order with the text lines
       const p = wq.then(() => fwChar.writeValueWithoutResponse(pkt));
       wq = p.catch(() => { });

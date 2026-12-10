@@ -985,6 +985,7 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
     disconnect() { wantLink = false; clearTimeout(retryTimer); try { dev && dev.gatt.connected && dev.gatt.disconnect(); } catch (e) { } ready = false; state('idle'); },
     send(line) { writeLine(line); },
     fwRawOk() { return !!(ready && fwChar && fwChar.writeValueWithoutResponse); },
+    fwRawPar(pkt) { return fwChar.writeValueWithoutResponse(pkt); },   // not queued: several per connection event
     fwRaw(pkt) {   // one raw firmware packet, in order with the text lines
       const p = wq.then(() => fwChar.writeValueWithoutResponse(pkt));
       wq = p.catch(() => { });
@@ -1334,6 +1335,7 @@ window.K58 = (() => {
     const r = await cmd('fw', { a: 'begin2', size: data.length, len: stream.length, z, md5 }, 15000, 3, true);
     if (!r.ok) { if (/a = info/.test(r.msg || '')) return false; throw new Error(r.msg); }
     const PAY = 176, WINB = 12288, L = stream.length;
+    let par = !!AndroidBle.fwRawPar;
     let sent = 0, acked = 0, need = -1, err = null, lastProg = Date.now(), wake = null, rewinds = 0, lastNeed = -1, lastNeedAt = 0;
     fwAckFn = m => {
       if (m.err) err = m.err;
@@ -1348,15 +1350,19 @@ window.K58 = (() => {
           if (need < sent && !(need === lastNeed && Date.now() - lastNeedAt < 800)) { sent = need; ++rewinds; lastNeed = need; lastNeedAt = Date.now(); }
           need = -1;
         }
-        let n = 0, lastP = null;
+        let n = 0, lastP = null, burst = [];
         while (sent < L && sent - acked < WINB && n < 24) {
           const len = Math.min(PAY, L - sent), pkt = new Uint8Array(4 + len);
           pkt[0] = sent & 255; pkt[1] = (sent >>> 8) & 255; pkt[2] = (sent >>> 16) & 255; pkt[3] = (sent >>> 24) & 255;
           pkt.set(stream.subarray(sent, sent + len), 4);
           const at = sent;
-          lastP = AndroidBle.fwRaw(pkt).catch(() => { need = need < 0 ? at : Math.min(need, at); });
+          if (par) {   // PAR_WRITES: a few writes in flight at once; the first refusal drops back to one at a time
+            burst.push(AndroidBle.fwRawPar(pkt).catch(e => { par = false; need = need < 0 ? at : Math.min(need, at); }));
+            if (burst.length >= 6) { await Promise.all(burst); burst = []; }
+          } else lastP = AndroidBle.fwRaw(pkt).catch(() => { need = need < 0 ? at : Math.min(need, at); });
           sent += len; ++n;
         }
+        if (burst.length) await Promise.all(burst);
         if (lastP) await lastP;   // wait until this burst is handed to Bluetooth
         if (sent >= L || sent - acked >= WINB) {
           await new Promise(res => { wake = res; setTimeout(res, 1500); });
@@ -1894,7 +1900,7 @@ window.K58 = (() => {
   let mzOn = false, statusAt = 0, binParts = 0;
   function binProgress() { return Math.min(100, Math.round(binParts * 100 / 342)); }
   function mapOpen() {
-    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796898512';
+    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796899620';
     mzOn = true; $('mz').style.display = 'flex';
   }
   function mapClose() { mzOn = false; $('mz').style.display = 'none'; liveFast(false); }
