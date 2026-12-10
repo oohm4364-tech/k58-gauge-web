@@ -1073,7 +1073,12 @@ window.K58 = (() => {
   // rewind when a packet was lost. Returns false when the gauge does not know this method.
   async function fwBinary(data, md5, canZ, st, bar, t0, mtu) {
     let stream = data, z = 0;
-    if (canZ) {   // ZLIB_JS: the browser's own compressor, else pako (bundled, MIT) - Bluefy has none
+    const loadPako = () => window.pako ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'pako_deflate.min.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    if (canZ === 2) {   // FW_Z2: small 4 KB window so the gauge needs only ~6 KB to unpack
+      st.textContent = 'กำลังบีบอัดไฟล์…';
+      try { await loadPako(); const zb = window.pako.deflateRaw(data, { level: 9, windowBits: 12, memLevel: 9 }); if (zb.length < data.length * 0.97) { stream = zb; z = 2; } } catch (_) { }
+    }
+    if (canZ === 1) {   // ZLIB_JS: the browser's own compressor, else pako (bundled, MIT) - Bluefy has none
       st.textContent = 'กำลังบีบอัดไฟล์…';
       let zb = null;
       if (window.CompressionStream) {
@@ -1081,7 +1086,7 @@ window.K58 = (() => {
       }
       if (!zb) {
         try {
-          if (!window.pako) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'pako_deflate.min.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+          await loadPako();
           zb = window.pako.deflateRaw(data, { level: 9 });
         } catch (_) { zb = null; }
       }
@@ -1157,7 +1162,7 @@ window.K58 = (() => {
       let viaBin = false;
       if (AndroidBle.fwRawOk && AndroidBle.fwRawOk()) {   // FW_BINARY when both sides support it
         const qi = await cmd('fw', { a: 'info' }, 4000, 3, true).catch(() => null);
-        if (qi && qi.ok && qi.data.bin) viaBin = await fwBinary(data, md5, !!qi.data.z, st, bar, t0, qi.data.mtu);
+        if (qi && qi.ok && qi.data.bin) viaBin = await fwBinary(data, md5, qi.data.z2 ? 2 : (qi.data.z ? 1 : 0), st, bar, t0, qi.data.mtu);
       }
       if (!viaBin) {
       r = await cmd('fw', { a: 'begin', size: data.length, md5 }, 15000);
@@ -1660,7 +1665,7 @@ window.K58 = (() => {
   let mzOn = false, statusAt = 0, binParts = 0;
   function binProgress() { return Math.min(100, Math.round(binParts * 100 / 342)); }
   function mapOpen() {
-    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796901951';
+    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796902588';
     mzOn = true; $('mz').style.display = 'flex';
   }
   function mapClose() { mzOn = false; $('mz').style.display = 'none'; liveFast(false); }
