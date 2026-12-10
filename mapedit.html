@@ -62,6 +62,13 @@ details#more{border:1px solid var(--line);border-radius:12px;padding:6px 10px;ma
 #ebar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:none;gap:8px;padding:10px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(14,22,38,.97);border-top:1px solid var(--line)}
 #ebar button{flex:1;padding:13px 6px;font-weight:700}#ebar button.pri{flex:1.6}
 #grid.fsmode~#ebar,body.fsb #ebar{display:none!important}
+
+/* HIST_FULL: whole AFR history table at a glance, inline or full screen */
+#hwrap.hfit{overflow:hidden}#ht.hfitT{transform-origin:0 0}
+#hwrap.hfs{position:fixed;inset:0;z-index:80;max-height:none;border:0;border-radius:0;background:var(--bg);padding:46px max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));overflow:auto}
+#hfbar{display:none;position:fixed;top:0;left:0;right:0;z-index:81;gap:6px;align-items:center;padding:6px max(8px,env(safe-area-inset-left));background:var(--bg);border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap}
+body.hfsb #hfbar{display:flex}body.hfsb{overflow:hidden}body.hfsb #ebar{display:none!important}
+#hfbar button,#hfbar select{padding:6px 10px;font-size:13px;flex:0 0 auto}#hfbar .mut{font-size:12px}
 </style></head><body>
 <h1>K58 · แก้แมพในไฟล์ BIN</h1>
 <div id="stp"><span id="st1" class="on"><b>1</b>เปิดไฟล์</span><span id="st2"><b>2</b>แก้ค่า</span><span id="st3"><b>3</b>บันทึก</span></div>
@@ -110,7 +117,9 @@ details#more{border:1px solid var(--line);border-radius:12px;padding:6px 10px;ma
 <p id="hsInfo" class="mut"></p>
 <div class="row"><select id="fsel"></select><button id="acalc">คำนวณแก้น้ำมันอัตโนมัติ</button><button id="aput" disabled>ใส่ค่าลงตาราง</button></div>
 <div id="aout" class="mut">ครูซ = คันเร่ง ≤3% · กลาง = 25% · เปิดสุด = 60% ขึ้นไป (ไล่ค่าระหว่างกลาง) · รอบเกิน 7000 ที่คันเร่งเยอะจะหนาขึ้นอีกสูงสุด 0.3</div>
+<div class="row"><button id="hfit">ดูทั้งตาราง</button><button id="hfs">เต็มจอ</button></div>
 <div id="hwrap"><table id="ht"></table></div>
+<div id="hfbar"><button id="hfsx">✕ ปิดเต็มจอ</button><select id="hfview"></select><button id="hfit2">ขนาดปกติ</button><span id="hfinfo" class="mut"></span></div>
 <p class="mut">ต้องเปิดหน้านี้จากบอร์ดและสตาร์ตเครื่องหรือเปิดกุญแจ ตารางอยู่ในเบราว์เซอร์เท่านั้น รีเฟรชหน้าแล้วหาย · AFR คือค่าคำนวณจากสูตร ADX ไม่ใช่ค่าวัดจาก wideband ห้ามใช้ตัดสินใจจูนเดี่ยวๆ</p></section>
 <script>
 'use strict';
@@ -566,4 +575,51 @@ $('toFlash').onclick=function(){var d=build(),n=fname.replace(/\.bin$/i,'')+'_ed
   };
   apply();
 })();
-</script></body></html>
+</script><script>
+// HIST_FULL: fit the whole history table (AFR etc.) on screen, inline or full screen; live values keep updating
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var fit = false, fs = false;
+  function fitNow() {
+    var T = $('ht'), W = $('hwrap'); if (!T || !W) return;
+    T.style.transform = ''; T.style.width = ''; W.style.height = '';
+    W.classList.toggle('hfit', fit); T.classList.toggle('hfitT', fit);
+    if (!fit) return;
+    var tw = T.offsetWidth, th = T.offsetHeight; if (!tw || !th) return;
+    var aw = W.clientWidth - (fs ? 12 : 2), ah = fs ? (window.innerHeight - 56) : Math.max(200, window.innerHeight * 0.75);
+    var k = Math.min(aw / tw, ah / th, 1);
+    if (tw * k < aw - 4) T.style.width = Math.floor((aw - 4) / k) + 'px';   // use the spare width: wider cells
+    T.style.transform = 'scale(' + k + ')';
+    if (!fs) W.style.height = (Math.ceil(th * k) + 3) + 'px';
+  }
+  function label() {
+    $('hfit').textContent = fit ? 'ขนาดปกติ' : 'ดูทั้งตาราง'; $('hfit').className = fit ? 'on' : '';
+    $('hfit2').textContent = fit ? 'ขนาดปกติ' : 'พอดีจอ';
+    $('hfs').textContent = fs ? 'ออกจากเต็มจอ' : 'เต็มจอ';
+    var s = $('hsel'), v = $('hview');
+    $('hfinfo').textContent = (s.options[s.selectedIndex] || {}).text || '';
+    $('hfview').innerHTML = v.innerHTML; $('hfview').value = v.value;
+  }
+  function setFs(on) {
+    fs = on; $('hwrap').classList.toggle('hfs', fs); document.body.classList.toggle('hfsb', fs);
+    if (fs) fit = true;
+    label(); fitNow();
+  }
+  $('hfit').onclick = function () { fit = !fit; label(); fitNow(); };
+  $('hfit2').onclick = function () { fit = !fit; label(); fitNow(); };
+  $('hfs').onclick = function () { setFs(!fs); };
+  $('hfsx').onclick = function () { setFs(false); };
+  $('hfview').onchange = function () { var v = $('hview'); v.value = this.value; v.dispatchEvent(new Event('change')); setTimeout(fitNow, 30); };
+  $('hsel').addEventListener('change', function () { label(); setTimeout(fitNow, 30); });
+  $('hview').addEventListener('change', function () { label(); setTimeout(fitNow, 30); });
+  window.addEventListener('resize', function () { setTimeout(fitNow, 60); });
+  // the table is redrawn as live values arrive: keep the fit
+  if (typeof histRender === 'function') {
+    var orig = histRender;
+    histRender = function () { var r = orig.apply(this, arguments); if (fit) fitNow(); return r; };
+  }
+  new MutationObserver(function () { if (fit) fitNow(); }).observe($('ht'), { childList: true });
+  label();
+})();
+</script>
+</body></html>
