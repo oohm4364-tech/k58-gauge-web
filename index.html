@@ -1087,9 +1087,14 @@ window.K58 = (() => {
       }
       if (zb && zb.length < data.length * 0.97) { stream = zb; z = 1; }
     }
-    const r = await cmd('fw', { a: 'begin2', size: data.length, len: stream.length, z, md5 }, 15000, 3, true);
+    let r = await cmd('fw', { a: 'begin2', size: data.length, len: stream.length, z, md5 }, 15000, 3, true);
+    if (!r.ok && z && r.code === 507) {   // FW_NOZ: gauge short of memory for inflating -> send it uncompressed
+      stream = data; z = 0;
+      r = await cmd('fw', { a: 'begin2', size: data.length, len: stream.length, z, md5 }, 15000, 3, true);
+    }
     if (!r.ok) { if (/a = info/.test(r.msg || '')) return false; throw new Error(r.msg); }
-    const PAY = Math.max(16, Math.min(240, (mtu || 185) - 7)), WINB = 12288, L = stream.length;
+    const ringM = /ring=(\d+)/.exec(r.msg || ''), ring = ringM ? +ringM[1] : 16384;
+    const PAY = Math.max(16, Math.min(240, (mtu || 185) - 7)), WINB = Math.max(2048, ring - 4096), L = stream.length;
     let par = false;   // parallel writes lost packets on Bluefy: one at a time
     let sent = 0, acked = 0, need = -1, err = null, lastProg = Date.now(), wake = null, rewinds = 0, lastNeed = -1, lastNeedAt = 0;
     fwAckFn = m => {
@@ -1655,7 +1660,7 @@ window.K58 = (() => {
   let mzOn = false, statusAt = 0, binParts = 0;
   function binProgress() { return Math.min(100, Math.round(binParts * 100 / 342)); }
   function mapOpen() {
-    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796900227';
+    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796901442';
     mzOn = true; $('mz').style.display = 'flex';
   }
   function mapClose() { mzOn = false; $('mz').style.display = 'none'; liveFast(false); }
