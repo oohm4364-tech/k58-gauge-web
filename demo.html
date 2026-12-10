@@ -1917,7 +1917,7 @@ window.K58 = (() => {
   let mzOn = false, statusAt = 0, binParts = 0;
   function binProgress() { return Math.min(100, Math.round(binParts * 100 / 342)); }
   function mapOpen() {
-    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796903658';
+    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796907484';
     mzOn = true; $('mz').style.display = 'flex';
   }
   function mapClose() { mzOn = false; $('mz').style.display = 'none'; liveFast(false); }
@@ -2030,6 +2030,37 @@ window.K58 = (() => {
       $('gfExpRow').style.display = d.have && !d.proven ? 'flex' : 'none';
     } catch (e) { }
   }
+  // BIN_FAST: stream bytes on the raw channel (same packets / acks as the fast firmware update)
+  async function rawStream(stream, ring, mtu, prog) {
+    const PAY = Math.max(16, Math.min(240, (mtu || 185) - 7)), WINB = Math.max(2048, ring - 4096), L = stream.length;
+    let sent = 0, acked = 0, need = -1, err = null, lastProg = Date.now(), wake = null, lastNeed = -1, lastNeedAt = 0;
+    fwAckFn = m => {
+      if (m.err) err = m.err;
+      if (typeof m.got === 'number' && m.got > acked) { acked = m.got; lastProg = Date.now(); }
+      if (typeof m.need === 'number') need = m.need;
+      if (wake) { const w = wake; wake = null; w(); }
+    };
+    try {
+      while (acked < L) {
+        if (err) throw new Error(err);
+        if (need >= 0) { if (need < sent && !(need === lastNeed && Date.now() - lastNeedAt < 800)) { sent = need; lastNeed = need; lastNeedAt = Date.now(); } need = -1; }
+        let n = 0, lastP = null;
+        while (sent < L && sent - acked < WINB && n < 24) {
+          const len = Math.min(PAY, L - sent), pkt = new Uint8Array(4 + len), at = sent;
+          pkt[0] = sent & 255; pkt[1] = (sent >>> 8) & 255; pkt[2] = (sent >>> 16) & 255; pkt[3] = (sent >>> 24) & 255;
+          pkt.set(stream.subarray(sent, sent + len), 4);
+          lastP = AndroidBle.fwRaw(pkt).catch(() => { need = need < 0 ? at : Math.min(need, at); });
+          sent += len; ++n;
+        }
+        if (lastP) await lastP;
+        if (sent >= L || sent - acked >= WINB) {
+          await new Promise(res => { wake = res; setTimeout(res, 1500); });
+          if (Date.now() - lastProg > 3000) { sent = acked; if (Date.now() - lastProg > 20000) throw new Error('ส่งไม่คืบหน้า ลองเชื่อมต่อใหม่'); }
+        }
+        prog(acked / L);
+      }
+    } finally { fwAckFn = null; }
+  }
   async function binUpload() {
     const f = files.ecu;
     if (!f || !f.valid) { toast('เลือกไฟล์ ECU BIN ที่ถูกต้องก่อน', 'err'); return; }
@@ -2037,20 +2068,25 @@ window.K58 = (() => {
     if (binBusy) return; binBusy = true; $('binUpBtn').disabled = true;
     try {
       const data = b64ToBytes(AndroidBle.fileBase64('ecu'));
-      let r = await cmd('binput', { a: 'begin', size: data.length, sha: f.sha256, replace: 0 });
+      const t0 = Date.now(), raw = (AndroidBle.fwRawOk && AndroidBle.fwRawOk()) ? 1 : 0;
+      let mtu = 185;
+      if (raw) { const qi = await cmd('fw', { a: 'info' }, 4000, 3, true).catch(() => null); if (qi && qi.ok && qi.data.mtu) mtu = qi.data.mtu; }
+      let r = await cmd('binput', { a: 'begin', size: data.length, sha: f.sha256, replace: 0, raw });
       if (!r.ok && r.code === 428) {
         if (!confirm('พื้นที่เก็บไฟล์ในเกจยังไม่ได้ INIT (ครั้งแรกหลังเปลี่ยน Partition) — INIT เลยไหม? ไม่กระทบ ECU และค่าตั้งของเกจ')) return;
         const ri = await cmd('fsinit', { confirm: 'INIT' }, 20000);
         if (!ri.ok) { toast('✖ ' + ri.msg, 'err'); return; }
-        r = await cmd('binput', { a: 'begin', size: data.length, sha: f.sha256, replace: 0 });
+        r = await cmd('binput', { a: 'begin', size: data.length, sha: f.sha256, replace: 0, raw });
       }
       if (!r.ok && r.code === 507) {
         if (!confirm('พื้นที่ในเกจไม่พอเก็บ 2 ไฟล์ — ลบ BIN เดิมในเกจแล้วส่งไฟล์ใหม่?')) return;
-        r = await cmd('binput', { a: 'begin', size: data.length, sha: f.sha256, replace: 1 });
+        r = await cmd('binput', { a: 'begin', size: data.length, sha: f.sha256, replace: 1, raw });
       }
       if (!r.ok) { toast('✖ ' + r.msg, 'err'); return; }
-      for (let off = 0; off < data.length;) {
-        const r2 = await cmd('binput', { a: 'data', off, d: bytesToB64(data.subarray(off, off + 192)) }, 8000);
+      const ringM = /ring=(\d+)/.exec(r.msg || '');
+      if (ringM) await rawStream(data, +ringM[1], mtu, x => { $('binBar').style.width = Math.round(x * 100) + '%'; });
+      else for (let off = 0; off < data.length;) {
+        const r2 = await cmd('binput', { a: 'data', off, d: bytesToB64(data.subarray(off, off + 288)) }, 8000);
         if (!r2.ok) {
           const m = /^off (\d+)$/.exec(r2.msg || '');
           if (m) { off = +m[1]; continue; }          // resend from where the gauge is
@@ -2061,7 +2097,7 @@ window.K58 = (() => {
       }
       const r3 = await cmd('binput', { a: 'end' }, 15000);
       if (!r3.ok) { toast('✖ ' + r3.msg, 'err'); return; }
-      toast('✔ ส่ง BIN เข้าเกจแล้ว ตรวจ SHA-256 ตรง', 'ok');
+      toast('✔ ส่ง BIN เข้าเกจแล้วใน ' + ((Date.now() - t0) / 1000).toFixed(1) + ' วินาที ตรวจ SHA-256 ตรง', 'ok');
       binInfo();
     } catch (e) { toast('✖ ' + e.message, 'err'); try { await cmd('binput', { a: 'abort' }); } catch (_) {} }
     finally { binBusy = false; $('binUpBtn').disabled = false; }
