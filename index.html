@@ -1088,7 +1088,7 @@ window.K58 = (() => {
       if (zb && zb.length < data.length * 0.97) { stream = zb; z = 1; }
     }
     let r = await cmd('fw', { a: 'begin2', size: data.length, len: stream.length, z, md5 }, 15000, 3, true);
-    if (!r.ok && z && r.code === 507) {   // FW_NOZ: gauge short of memory for inflating -> send it uncompressed
+    if (!r.ok && z && (r.code === 507 || /Update\.begin/.test(r.msg || ''))) {   // FW_NOZ: gauge short of memory for inflating -> send it uncompressed
       stream = data; z = 0;
       r = await cmd('fw', { a: 'begin2', size: data.length, len: stream.length, z, md5 }, 15000, 3, true);
     }
@@ -1660,7 +1660,7 @@ window.K58 = (() => {
   let mzOn = false, statusAt = 0, binParts = 0;
   function binProgress() { return Math.min(100, Math.round(binParts * 100 / 342)); }
   function mapOpen() {
-    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796901442';
+    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796901951';
     mzOn = true; $('mz').style.display = 'flex';
   }
   function mapClose() { mzOn = false; $('mz').style.display = 'none'; liveFast(false); }
