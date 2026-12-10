@@ -6,6 +6,7 @@
   const SVC = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
   const RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';   // phone writes
   const TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';   // gauge notifies
+  const FWB = '6e400004-b5a3-f393-e0a9-e50e24dcca9e';  // gauge firmware: raw packets (newer firmware only)
   const CHUNK = 100;                                    // write size that fits any iOS MTU (the gauge rejoins lines at \n)
   const enc = new TextEncoder();
   const ls = {
@@ -18,6 +19,7 @@
 
   // ---------------- BLE ----------------
   const devices = new Map();          // id -> BluetoothDevice
+  let fwChar = null;
   let dev = null, rxChar = null, ready = false, wantLink = false, retries = 0, retryTimer = 0;
   let wq = Promise.resolve(), dec = new TextDecoder(), buf = '';
   let live = {}, fastAt = 0, lastFeed = 0, lastSpd = null;
@@ -72,6 +74,7 @@
       const s = await g.getPrimaryService(SVC);
       const tx = await s.getCharacteristic(TX);
       rxChar = await s.getCharacteristic(RX);
+      try { fwChar = await s.getCharacteristic(FWB); } catch (_) { fwChar = null; }
       tx.removeEventListener('characteristicvaluechanged', onNotify);
       tx.addEventListener('characteristicvaluechanged', onNotify);
       await tx.startNotifications();
@@ -263,6 +266,12 @@
     },
     disconnect() { wantLink = false; clearTimeout(retryTimer); try { dev && dev.gatt.connected && dev.gatt.disconnect(); } catch (e) { } ready = false; state('idle'); },
     send(line) { writeLine(line); },
+    fwRawOk() { return !!(ready && fwChar && fwChar.writeValueWithoutResponse); },
+    fwRaw(pkt) {   // one raw firmware packet, in order with the text lines
+      const p = wq.then(() => fwChar.writeValueWithoutResponse(pkt));
+      wq = p.catch(() => { });
+      return p;
+    },
     setPin() { },
     setPhoneGps(on) { Gps.set(on); },
     // files

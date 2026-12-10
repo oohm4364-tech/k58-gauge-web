@@ -472,6 +472,7 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
   const SVC = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
   const RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';   // phone writes
   const TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';   // gauge notifies
+  const FWB = '6e400004-b5a3-f393-e0a9-e50e24dcca9e';  // gauge firmware: raw packets (newer firmware only)
   const CHUNK = 100;                                    // write size that fits any iOS MTU (the gauge rejoins lines at \n)
   const enc = new TextEncoder();
   const ls = {
@@ -484,6 +485,7 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
 
   // ---------------- BLE ----------------
   const devices = new Map();          // id -> BluetoothDevice
+  let fwChar = null;
   let dev = null, rxChar = null, ready = false, wantLink = false, retries = 0, retryTimer = 0;
   let wq = Promise.resolve(), dec = new TextDecoder(), buf = '';
   let live = {}, fastAt = 0, lastFeed = 0, lastSpd = null;
@@ -538,6 +540,7 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
       const s = await g.getPrimaryService(SVC);
       const tx = await s.getCharacteristic(TX);
       rxChar = await s.getCharacteristic(RX);
+      try { fwChar = await s.getCharacteristic(FWB); } catch (_) { fwChar = null; }
       tx.removeEventListener('characteristicvaluechanged', onNotify);
       tx.addEventListener('characteristicvaluechanged', onNotify);
       await tx.startNotifications();
@@ -729,6 +732,12 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
     },
     disconnect() { wantLink = false; clearTimeout(retryTimer); try { dev && dev.gatt.connected && dev.gatt.disconnect(); } catch (e) { } ready = false; state('idle'); },
     send(line) { writeLine(line); },
+    fwRawOk() { return !!(ready && fwChar && fwChar.writeValueWithoutResponse); },
+    fwRaw(pkt) {   // one raw firmware packet, in order with the text lines
+      const p = wq.then(() => fwChar.writeValueWithoutResponse(pkt));
+      wq = p.catch(() => { });
+      return p;
+    },
     setPin() { },
     setPhoneGps(on) { Gps.set(on); },
     // files
@@ -818,6 +827,7 @@ window.K58 = (() => {
   function onLine(line) {
     let m; try { m = JSON.parse(line); } catch (e) { return; }
     if (m.ev === 'f') { onFast(m.d); return; }
+    if (m.ev === 'fwa') { if (fwAckFn) fwAckFn(m); return; }
     if (m.ev === 'status') { if (Date.now() - fastAt < 400 && lastStatus) for (const k of ['rpm','tps','engine','battery','injector','ignition','gpsSpeedKmh','gpsFix','afrAdx','t17Seq','tpsAdx']) m.data[k] = lastStatus[k];
       lastStatus = m.data; statusAt = Date.now(); if (mzOn) $('mzDot').className = 'dot' + (m.data.liveFresh ? ' on' : ' wait'); render(m.data); renderGauge(m.data); return; }
     const p = pending.get(m.id); if (!p) return;
@@ -1056,7 +1066,62 @@ window.K58 = (() => {
     }
     return [a, b, c, d].map(v => { let s = ''; for (let i = 0; i < 4; i++) s += ((v >>> (i * 8)) & 255).toString(16).padStart(2, '0'); return s; }).join('');
   }
-  let fwBusy = false;
+  let fwBusy = false, fwAckFn = null;
+  // FW_BINARY: raw packets [u32 offset LE][bytes] on their own characteristic, streamed with a
+  // 12 KB window, optionally raw-deflate compressed; the gauge acks every 2 KB and asks for a
+  // rewind when a packet was lost. Returns false when the gauge does not know this method.
+  async function fwBinary(data, md5, canZ, st, bar, t0) {
+    let stream = data, z = 0;
+    if (canZ && window.CompressionStream) {
+      try {
+        st.textContent = 'กำลังบีบอัดไฟล์…';
+        const zb = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+        if (zb.length < data.length * 0.97) { stream = zb; z = 1; }
+      } catch (_) { }
+    }
+    const r = await cmd('fw', { a: 'begin2', size: data.length, len: stream.length, z, md5 }, 15000, 3, true);
+    if (!r.ok) { if (/a = info/.test(r.msg || '')) return false; throw new Error(r.msg); }
+    const PAY = 176, WINB = 12288, L = stream.length;
+    let sent = 0, acked = 0, need = -1, err = null, lastProg = Date.now(), wake = null, rewinds = 0, lastNeed = -1, lastNeedAt = 0;
+    fwAckFn = m => {
+      if (m.err) err = m.err;
+      if (typeof m.got === 'number' && m.got > acked) { acked = m.got; lastProg = Date.now(); }
+      if (typeof m.need === 'number') need = m.need;
+      if (wake) { const w = wake; wake = null; w(); }
+    };
+    try {
+      while (acked < L) {
+        if (err) throw new Error(err);
+        if (need >= 0) {
+          if (need < sent && !(need === lastNeed && Date.now() - lastNeedAt < 800)) { sent = need; ++rewinds; lastNeed = need; lastNeedAt = Date.now(); }
+          need = -1;
+        }
+        let n = 0, lastP = null;
+        while (sent < L && sent - acked < WINB && n < 24) {
+          const len = Math.min(PAY, L - sent), pkt = new Uint8Array(4 + len);
+          pkt[0] = sent & 255; pkt[1] = (sent >>> 8) & 255; pkt[2] = (sent >>> 16) & 255; pkt[3] = (sent >>> 24) & 255;
+          pkt.set(stream.subarray(sent, sent + len), 4);
+          const at = sent;
+          lastP = AndroidBle.fwRaw(pkt).catch(() => { need = need < 0 ? at : Math.min(need, at); });
+          sent += len; ++n;
+        }
+        if (lastP) await lastP;   // wait until this burst is handed to Bluetooth
+        if (sent >= L || sent - acked >= WINB) {
+          await new Promise(res => { wake = res; setTimeout(res, 1500); });
+          if (Date.now() - lastProg > 3000) {   // nothing acked: ask where the gauge is and resend from there
+            const q = await cmd('fw', { a: 'info' }, 4000, 3, true).catch(() => null);
+            if (q && q.ok && !q.data.active) throw new Error('เกจยกเลิกการรับไฟล์ (รอนานเกินไป) กดอัปเดตใหม่ได้เลย');
+            if (q && q.ok) { acked = Math.max(acked, q.data.got || 0); sent = acked; ++rewinds; }
+            if (Date.now() - lastProg > 30000) throw new Error('ส่งไม่คืบหน้า 30 วินาที ให้กดเชื่อมต่อใหม่แล้วอัปเดตอีกครั้ง');
+          }
+        }
+        const pct = acked * 100 / L, sec = (Date.now() - t0) / 1000;
+        bar.style.width = pct.toFixed(1) + '%';
+        st.textContent = 'กำลังส่ง ' + pct.toFixed(1) + '% · ' + Math.round(acked / 1024) + '/' + Math.round(L / 1024) + ' KB' + (z ? ' (บีบอัดจาก ' + Math.round(data.length / 1024) + ' KB)' : '') + ' · ' + Math.round(sec) + ' วิ' + (rewinds ? ' · ส่งซ้ำ ' + rewinds : '');
+      }
+    } finally { fwAckFn = null; }
+    return true;
+  }
   async function fwOta() {
     const f = files.esp;
     if (!f) { toast('เลือกไฟล์ .ino.bin ก่อน', 'err'); return; }
@@ -1070,7 +1135,14 @@ window.K58 = (() => {
       st.textContent = 'กำลังเตรียมไฟล์…';
       const data = b64ToBytes(AndroidBle.fileBase64('esp'));
       const md5 = md5hex(data);
-      let r = await cmd('fw', { a: 'begin', size: data.length, md5 }, 15000);
+      let r;
+      let viaBin = false;
+      if (AndroidBle.fwRawOk && AndroidBle.fwRawOk()) {   // FW_BINARY when both sides support it
+        const qi = await cmd('fw', { a: 'info' }, 4000, 3, true).catch(() => null);
+        if (qi && qi.ok && qi.data.bin) viaBin = await fwBinary(data, md5, !!qi.data.z, st, bar, t0);
+      }
+      if (!viaBin) {
+      r = await cmd('fw', { a: 'begin', size: data.length, md5 }, 15000);
       if (!r.ok) throw new Error(r.msg);
       // OTA_STALL_FIX: fast mode first; the first lost chunk switches to safe mode for the rest
       // FIT_LINE: the gauge drops any line over 2600 chars; 0xFF-heavy parts of the file turn into
@@ -1109,10 +1181,11 @@ window.K58 = (() => {
         bar.style.width = pct.toFixed(1) + '%';
         st.textContent = 'กำลังส่ง ' + pct.toFixed(1) + '% · ' + Math.round(acked / 1024) + '/' + Math.round(data.length / 1024) + ' KB · เหลือประมาณ ' + Math.max(0, Math.round(sec / Math.max(acked, 1) * (data.length - acked))) + ' วิ' + (safe ? ' · โหมดปลอดภัย (ส่งซ้ำ ' + lost + ')' : '');
       }
+      }
       st.textContent = 'ตรวจไฟล์ในเกจ (MD5)…';
       r = await cmd('fw', { a: 'end' }, 20000);
       if (!r.ok) throw new Error(r.msg);
-      st.textContent = '✔ อัปเดตสำเร็จ เกจกำลังรีสตาร์ท แล้วจะต่อบลูทูธใหม่เอง';
+      st.textContent = '✔ อัปเดตสำเร็จใน ' + Math.round((Date.now() - t0) / 1000) + ' วินาที' + (viaBin ? ' (โหมดเร็ว)' : '') + ' เกจกำลังรีสตาร์ท แล้วจะต่อบลูทูธใหม่เอง';
       toast('✔ อัปเดตเฟิร์มแวร์สำเร็จ', 'ok');
     } catch (e) {
       st.textContent = '✖ ' + e.message + ' — เกจยังใช้เฟิร์มแวร์เดิม';
@@ -1569,7 +1642,7 @@ window.K58 = (() => {
   let mzOn = false, statusAt = 0, binParts = 0;
   function binProgress() { return Math.min(100, Math.round(binParts * 100 / 342)); }
   function mapOpen() {
-    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796897094';
+    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796898512';
     mzOn = true; $('mz').style.display = 'flex';
   }
   function mapClose() { mzOn = false; $('mz').style.display = 'none'; liveFast(false); }
