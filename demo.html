@@ -807,13 +807,23 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
     if (!ready || !rxChar) return;
     const bytes = enc.encode(text.endsWith('\n') ? text : text + '\n');
     const c = rxChar;
-    const fast = / fw a=data&/.test(text) && c.writeValueWithoutResponse;
+    if (window.k58OtaBusy && text.charAt(0) === '$') return;   // no phone-GPS lines during a firmware update
+    const fast = / fw a=data&/.test(text) && c.writeValueWithoutResponse && !window.k58FwSafe;
+    const big = / fw a=data&/.test(text);
     wq = wq.then(async () => {
-      const step = fast ? 180 : CHUNK;          // iOS MTU 185 -> 182 bytes per packet
+      const step = big ? 180 : CHUNK;           // iOS MTU 185 -> 182 bytes per packet
       for (let o = 0; o < bytes.length; o += step) {
         const part = bytes.slice(o, o + step);
-        if (fast) await c.writeValueWithoutResponse(part);
-        else if (c.writeValueWithResponse) await c.writeValueWithResponse(part); else await c.writeValue(part);
+        for (let tries = 0; ; tries++) {          // a failed packet is retried, never skipped (a gap breaks the whole line)
+          try {
+            if (fast && tries === 0) await c.writeValueWithoutResponse(part);
+            else if (c.writeValueWithResponse) await c.writeValueWithResponse(part); else await c.writeValue(part);
+            break;
+          } catch (e) {
+            if (tries >= 2 || !ready) throw e;
+            await new Promise(r => setTimeout(r, 40));
+          }
+        }
       }
     }).catch(e => { console.warn('write', e); });
   }
@@ -1035,7 +1045,7 @@ window.K58 = (() => {
   function qs(args) {
     return Object.entries(args || {}).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
   }
-  function cmd(name, args, timeoutMs, retries) {
+  function cmd(name, args, timeoutMs, retries, noQuiet) {
     timeoutMs = timeoutMs || 6000; retries = retries === undefined ? 3 : retries;
     return new Promise((resolve, reject) => {
       if (!linked) { reject(new Error('ยังไม่ได้เชื่อมต่อเกจ')); return; }
@@ -1044,7 +1054,7 @@ window.K58 = (() => {
       p.arm = () => { clearTimeout(p.timer); p.timer = setTimeout(() => {
         pending.delete(id);
         // one quiet retry: a reply can be lost while the gauge is busy (K-Line reconnect, queue full)
-        if (!p.retried && !p.parts.length && linked) { p.retried = true; cmd(name, args, timeoutMs, 0).then(resolve, reject); }
+        if (!noQuiet && !p.retried && !p.parts.length && linked) { p.retried = true; cmd(name, args, timeoutMs, 0).then(resolve, reject); }
         else reject(new Error('เกจไม่ตอบ (timeout) · ' + name));
       }, p.timeoutMs); };
       p.arm();
@@ -1314,26 +1324,36 @@ window.K58 = (() => {
       const md5 = md5hex(data);
       let r = await cmd('fw', { a: 'begin', size: data.length, md5 }, 15000);
       if (!r.ok) throw new Error(r.msg);
-      const CH = 1536, WIN = 3;   // gauge keeps up to 3 chunks (8 KB buffer)
-      let acked = 0;
+      // OTA_STALL_FIX: fast mode first; the first lost chunk switches to safe mode for the rest
+      const CH = 1536;
+      let WIN = 3, safe = false, acked = 0, lastProg = Date.now(), lost = 0;
+      window.k58OtaBusy = true; window.k58FwSafe = false;
       while (acked < data.length) {
         const sends = [];
         for (let k = 0, off = acked; k < WIN && off < data.length; k++, off += CH)
-          sends.push(cmd('fw', { a: 'data', off, d: bytesToB64(data.subarray(off, off + CH)) }, 10000));
+          sends.push(cmd('fw', { a: 'data', off, d: bytesToB64(data.subarray(off, off + CH)) }, safe ? 5000 : 3000, 3, true));
         const res = await Promise.all(sends.map(p => p.catch(e => ({ ok: false, msg: e.message }))));
-        let next = acked;
+        let next = acked, bad = false;
         for (const x of res) {
           if (x.ok) { next = Math.max(next, x.data.got); continue; }
           const m = /^off (\d+)$/.exec(x.msg || '');
-          if (m) { next = Math.max(next, +m[1]); continue; }   // resend from where the gauge is
-          if (/timeout/.test(x.msg || '')) continue;
+          if (m) { next = Math.max(next, +m[1]); bad = true; continue; }   // resend from where the gauge is
+          if (/timeout|ไม่ว่าง/.test(x.msg || '')) { bad = true; continue; }
           throw new Error(x.msg);
         }
-        if (next === acked) { const q = await cmd('fw', { a: 'info' }); if (q.ok) next = q.data.got; if (!q.ok || !q.data.active) throw new Error('การส่งหยุดกลางทาง'); }
+        if (bad && !safe) { safe = true; WIN = 1; window.k58FwSafe = true; }
+        if (bad) ++lost;
+        if (next === acked) {
+          const q = await cmd('fw', { a: 'info' }, 4000, 3, true).catch(e => ({ ok: false, msg: e.message }));
+          if (q.ok && !q.data.active) throw new Error('เกจยกเลิกการรับไฟล์ (รอนานเกินไป) กดอัปเดตใหม่ได้เลย');
+          if (q.ok) next = Math.max(next, q.data.got || 0);
+          if (Date.now() - lastProg > 60000) throw new Error('ส่งไม่คืบหน้า 60 วินาที สัญญาณบลูทูธอาจหลุด ให้กดเชื่อมต่อใหม่แล้วอัปเดตอีกครั้ง');
+        }
+        if (next > acked) lastProg = Date.now();
         acked = next;
         const pct = acked * 100 / data.length, sec = (Date.now() - t0) / 1000;
         bar.style.width = pct.toFixed(1) + '%';
-        st.textContent = 'กำลังส่ง ' + pct.toFixed(1) + '% · ' + Math.round(acked / 1024) + '/' + Math.round(data.length / 1024) + ' KB · เหลือประมาณ ' + Math.max(0, Math.round(sec / Math.max(acked, 1) * (data.length - acked))) + ' วิ';
+        st.textContent = 'กำลังส่ง ' + pct.toFixed(1) + '% · ' + Math.round(acked / 1024) + '/' + Math.round(data.length / 1024) + ' KB · เหลือประมาณ ' + Math.max(0, Math.round(sec / Math.max(acked, 1) * (data.length - acked))) + ' วิ' + (safe ? ' · โหมดปลอดภัย (ส่งซ้ำ ' + lost + ')' : '');
       }
       st.textContent = 'ตรวจไฟล์ในเกจ (MD5)…';
       r = await cmd('fw', { a: 'end' }, 20000);
@@ -1344,7 +1364,7 @@ window.K58 = (() => {
       st.textContent = '✖ ' + e.message + ' — เกจยังใช้เฟิร์มแวร์เดิม';
       toast('✖ ' + e.message, 'err');
       try { await cmd('fw', { a: 'abort' }); } catch (_) { }
-    } finally { fwBusy = false; $('fwGo').disabled = false; }
+    } finally { fwBusy = false; $('fwGo').disabled = false; window.k58OtaBusy = false; window.k58FwSafe = false; }
   }
   let clearBusy = false, lastLive = null;
   const DTC_TXT = {
@@ -1795,7 +1815,7 @@ window.K58 = (() => {
   let mzOn = false, statusAt = 0, binParts = 0;
   function binProgress() { return Math.min(100, Math.round(binParts * 100 / 342)); }
   function mapOpen() {
-    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796824585';
+    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1796896289';
     mzOn = true; $('mz').style.display = 'flex';
   }
   function mapClose() { mzOn = false; $('mz').style.display = 'none'; liveFast(false); }

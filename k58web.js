@@ -89,13 +89,23 @@
     if (!ready || !rxChar) return;
     const bytes = enc.encode(text.endsWith('\n') ? text : text + '\n');
     const c = rxChar;
-    const fast = / fw a=data&/.test(text) && c.writeValueWithoutResponse;
+    if (window.k58OtaBusy && text.charAt(0) === '$') return;   // no phone-GPS lines during a firmware update
+    const fast = / fw a=data&/.test(text) && c.writeValueWithoutResponse && !window.k58FwSafe;
+    const big = / fw a=data&/.test(text);
     wq = wq.then(async () => {
-      const step = fast ? 180 : CHUNK;          // iOS MTU 185 -> 182 bytes per packet
+      const step = big ? 180 : CHUNK;           // iOS MTU 185 -> 182 bytes per packet
       for (let o = 0; o < bytes.length; o += step) {
         const part = bytes.slice(o, o + step);
-        if (fast) await c.writeValueWithoutResponse(part);
-        else if (c.writeValueWithResponse) await c.writeValueWithResponse(part); else await c.writeValue(part);
+        for (let tries = 0; ; tries++) {          // a failed packet is retried, never skipped (a gap breaks the whole line)
+          try {
+            if (fast && tries === 0) await c.writeValueWithoutResponse(part);
+            else if (c.writeValueWithResponse) await c.writeValueWithResponse(part); else await c.writeValue(part);
+            break;
+          } catch (e) {
+            if (tries >= 2 || !ready) throw e;
+            await new Promise(r => setTimeout(r, 40));
+          }
+        }
       }
     }).catch(e => { console.warn('write', e); });
   }
