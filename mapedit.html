@@ -77,7 +77,9 @@ body.hfsb #hfbar{display:flex}body.hfsb{overflow:hidden}body.hfsb #ebar{display:
 
 <section><h3>1 · เปิดไฟล์</h3>
 <div class="row"><input id="file" type="file" accept=".bin"><button id="fromBoard">โหลดไฟล์ในเกจ</button><button id="fromApp">ใช้ไฟล์ที่เลือกในแท็บแฟลช</button></div>
-<div id="info" class="mut">ยังไม่ได้เปิดไฟล์ · เลือกวิธีเปิดไฟล์ด้านบน</div></section>
+<div id="info" class="mut">ยังไม่ได้เปิดไฟล์ · เลือกวิธีเปิดไฟล์ด้านบน</div>
+<div class="row"><label class="mut">นำเข้า XDF (TunerPro) <input id="xdf" type="file" accept=".xdf,.xml"></label><button id="xdfOff" hidden>เลิกใช้ XDF นี้</button></div>
+<div id="xinfo" class="mut"></div></section>
 
 <section id="edit" hidden><h3>2 · แก้ค่า</h3>
 <div id="tabs"></div>
@@ -115,7 +117,7 @@ body.hfsb #hfbar{display:flex}body.hfsb{overflow:hidden}body.hfsb #ebar{display:
 <div class="row"><span class="mut">AFR เป้าหมาย</span><label class="mut">ครูซ <input id="tgC" type="number" step="0.1" min="11" max="16" value="14.0"></label><label class="mut">กลาง <input id="tgM" type="number" step="0.1" min="11" max="16" value="13.2"></label><label class="mut">เปิดสุด <input id="tgW" type="number" step="0.1" min="11" max="16" value="12.8"></label></div>
 <div class="row"><button id="hsAll">เลือกทุกช่องที่มีค่า</button><button id="hsNone">ล้างที่เลือก</button><input id="tgO" type="number" step="0.1" min="11" max="16" placeholder="AFR"><button id="tgSet">ตั้งเป้าช่องที่เลือก</button><button id="tgClr">ล้างเป้าที่ตั้งเอง</button></div>
 <p id="hsInfo" class="mut"></p>
-<div class="row"><select id="fsel"></select><button id="acalc">คำนวณแก้น้ำมันอัตโนมัติ</button><button id="aput" disabled>ใส่ค่าลงตาราง</button></div>
+<div class="row"><select id="fsel"></select><label class="mut">แก้ได้สูงสุด ±<input id="amx" type="number" value="5" min="1" max="30" step="1" inputmode="numeric" style="width:58px">%</label><button id="acalc">คำนวณแก้น้ำมันอัตโนมัติ</button><button id="aput" disabled>ใส่ค่าลงตาราง</button></div>
 <div id="aout" class="mut">ครูซ = คันเร่ง ≤3% · กลาง = 25% · เปิดสุด = 60% ขึ้นไป (ไล่ค่าระหว่างกลาง) · รอบเกิน 7000 ที่คันเร่งเยอะจะหนาขึ้นอีกสูงสุด 0.3</div>
 <div class="row"><button id="hfit">ดูทั้งตาราง</button><button id="hfs">เต็มจอ</button></div>
 <div id="hwrap"><table id="ht"></table></div>
@@ -176,9 +178,9 @@ var orig=null,cur=null,cmp=null,cmpOn=false,delta=false,graph=false,zoom=1,clip=
 function refd(){return cmpOn&&cmp?cmp:orig}
 function snap(){undo.push(new Uint8Array(cur));if(undo.length>40)undo.shift();redo=[]}
 function $(i){return document.getElementById(i)}
-function eo(t,r,c){var e=t.es||t.bits/8;return t.off+r*(t.rs||t.cols*e)+c*e}
-function rd(d,t,r,c){return rdv(d,eo(t,r,c),t.bits,t.be)}
-function wr(d,t,r,c,v){wrv(d,eo(t,r,c),t.bits,t.be,v)}
+function eo(t,r,c){var e=t.es||t.bits/8;return t.cm?t.off+c*(t.rs||t.rows*e)+r*e:t.off+r*(t.rs||t.cols*e)+c*e}
+function rd(d,t,r,c){var v=rdv(d,eo(t,r,c),t.bits,t.be);if(t.sg){var m=t.bits==16?65536:256;if(v>=m/2)v-=m}return v}
+function wr(d,t,r,c,v){if(t.sg){var m=t.bits==16?65536:256;v=Math.max(-m/2,Math.min(m/2-1,Math.round(v)));if(v<0)v+=m}wrv(d,eo(t,r,c),t.bits,t.be,v)}
 function sigOf(d){var s='';for(var i=2;i<9;i++)s+=String.fromCharCode(d[i]);return s}
 function fixByte0(d){var s=0;for(var i=1;i<d.length;i++)s=(s+d[i])&255;d[0]=(256-s)&255}
 function sha256(b){var K=[],H=[],i,j,n=2,k=0;function fr(x){return((x-Math.floor(x))*4294967296)|0}
@@ -194,8 +196,8 @@ function sha256(b){var K=[],H=[],i,j,n=2,k=0;function fr(x){return((x-Math.floor
 function axisBad(d,m){for(var a=0;a<m.axes.length;a++){var x=m.axes[a],w=x.bits/8;for(var i=1;i<x.n;i++)if(rdv(d,x.off+w*i,x.bits,x.be)<=rdv(d,x.off+w*(i-1),x.bits,x.be))return(x.label||('แกนที่ 0x'+x.off.toString(16).toUpperCase()))+' ต้องเรียงจากน้อยไปมาก (จุดที่ '+(i+1)+')'}return''}
 function load(buf,name){var d=new Uint8Array(buf),e='',m=null;
  if(d.length!=65536)e='ไฟล์ต้องมีขนาด 65,536 ไบต์ (ไฟล์นี้ '+d.length+')';
- else{m=MODELS.filter(function(x){return x.sig==sigOf(d)})[0];
-  if(!m)e='ยังไม่รองรับไฟล์นี้ (รหัสในไฟล์ "'+esc(sigOf(d).trim())+'") รองรับ: '+MODELS.map(function(x){return x.sig.trim()+' = '+x.name}).join(', ');
+ else{m=(window.k58UserModel&&k58UserModel(sigOf(d)))||MODELS.filter(function(x){return x.sig==sigOf(d)})[0];window.k58Pending=m?null:{buf:buf,name:name};
+  if(!m)e='ยังไม่รองรับไฟล์นี้ (รหัสในไฟล์ "'+esc(sigOf(d).trim())+'") รองรับ: '+MODELS.map(function(x){return x.sig.trim()+' = '+x.name}).join(', ')+' · <b>นำเข้า XDF ของรุ่นนี้ด้านล่างเพื่อเปิดไฟล์นี้ได้</b>';
   else if(axisBad(d,m))e='รหัสในไฟล์เป็น "'+m.sig.trim()+'" แต่แกนรอบ/คันเร่งไม่อยู่ในตำแหน่งที่คาดไว้ ตำแหน่งแมพจึงอาจไม่ตรง ไม่เปิดให้แก้'}
  if(e){$('info').innerHTML='<span class="bad">'+e+'</span>';$('edit').hidden=true;$('save').hidden=true;orig=cur=null;return false}
  M=m;DEF=m.tables;SCAL=m.scal;FLAGS=m.flags;
@@ -205,7 +207,7 @@ function load(buf,name){var d=new Uint8Array(buf),e='',m=null;
  $('edit').hidden=false;$('save').hidden=false;tabs();show(DEF[0]);APL=null;$('aput').disabled=true;fopts();if(typeof haxApply==='function')haxApply(true);return true}
 function tabs(){var h='',fo='';DEF.forEach(function(t){fo+='<option value="'+t.id+'"'+(t===tab?' selected':'')+'>'+esc(t.name)+'</option>'});if($('fst'))$('fst').innerHTML=fo;DEF.forEach(function(t){h+='<button data-t="'+t.id+'"'+(t===tab?' class="cur"':'')+'>'+esc(t.name)+'</button>'});
  h+='<button data-t="_sc"'+(tab==='_sc'?' class="cur"':'')+'>ค่าเดี่ยว</button>';$('tabs').innerHTML=h}
-function axLab(a,i){return(rdv(cur,a.off+i*(a.es||a.bits/8),a.bits,a.be)*a.k+a.o).toFixed(a.d)}
+function axLab(a,i){if(a.lab)return(+a.lab[i]||0).toFixed(a.d);return(rdv(cur,a.off+i*(a.es||a.bits/8),a.bits,a.be)*a.k+a.o).toFixed(a.d)}
 function rowLab(t,r){return t.ya?axLab(t.ya,r):(t.rows==1?(t.head||''):'#'+(r+1))}
 function colLab(t,c){return t.xa?axLab(t.xa,c):(t.cols==1?(t.head||'ค่า'):'#'+(c+1))}
 function heat(v,lo,hi){var f=hi>lo?(v-lo)/(hi-lo):.5;return'hsl('+Math.round(220-220*f)+',70%,62%)'}
@@ -394,14 +396,14 @@ function tgtAfr(rpm,tps){var C=+$('tgC').value||14,M=+$('tgM').value||13.2,W=+$(
 function fopts(){var s=$('fsel'),v=s.value,h='';if(!cur){s.innerHTML='<option value="">เปิดไฟล์ BIN ก่อน</option>';return}
  DEF.forEach(function(t){if(t.xa&&t.ya&&t.bits==16&&t.rows>1&&t.cols>1)h+='<option value="'+t.id+'">'+esc(t.name)+'</option>'});
  s.innerHTML=h||'<option value="">ไม่พบตารางน้ำมัน</option>';if(v)s.value=v;if(!s.value&&s.options.length)s.selectedIndex=0}
-function axv(a,n){var r=[];for(var i=0;i<n;i++)r.push(rdv(cur,a.off+i*(a.es||a.bits/8),a.bits,a.be)*a.k+a.o);return r}
+function axv(a,n){if(a.lab)return a.lab.slice(0,n).map(Number);var r=[];for(var i=0;i<n;i++)r.push(rdv(cur,a.off+i*(a.es||a.bits/8),a.bits,a.be)*a.k+a.o);return r}
 function anear(A,v){var b=0,bd=1e18;for(var i=0;i<A.length;i++){var d=Math.abs(A[i]-v);if(d<bd){bd=d;b=i}}return b}
 function tgtId(id,rpm,tps){if(TO[id]!==undefined)return TO[id];return tgtAfr(rpm===undefined?hrow('afr',(id/HNC)|0):rpm,tps===undefined?HCX[id%HNC]:tps)}
 function hsN(){var n=0;for(var k in HS)n++;return n}
 function hsInfo(){var n=hsN(),m=0;for(var k in TO)m++;$('hsInfo').textContent='แตะช่องในตาราง AFR เพื่อเลือก/ยกเลิก (กรอบประ) · '+(n?'เลือกอยู่ '+n+' ช่อง → คำนวณแก้เฉพาะช่องเหล่านี้':'ไม่ได้เลือก → คำนวณจากทุกช่องที่มีค่า AFR')+(m?' · ตั้งเป้าเอง '+m+' ช่อง (ขีดเส้นใต้ในมุมมอง AFR เป้าหมาย)':'')}
 function toSave(){try{localStorage.setItem('k58afrTgt',JSON.stringify(TO))}catch(e){}}
 function aloc(A,v){var n=A.length;if(v<=A[0])return[0,0];if(v>=A[n-1])return[n-2,1];var i=0;while(A[i+1]<v)i++;return[i,(v-A[i])/(A[i+1]-A[i])]}
-$('acalc').onclick=function(){var o=$('aout'),t=null,MX=0.05,MINW=8,ns=hsN();APL=null;$('aput').disabled=true;
+$('acalc').onclick=function(){var o=$('aout'),t=null,MXP=Math.max(1,Math.min(30,Math.round(+$('amx').value)||5)),MX=MXP/100,MINW=8,ns=hsN();APL=null;$('aput').disabled=true;$('amx').value=MXP;try{localStorage.setItem('k58amx',MXP)}catch(_){}
  if(!cur){o.innerHTML='<span class="bad">เปิดไฟล์ BIN ก่อน (ข้อ 1)</span>';return}
  DEF.forEach(function(x){if(x.id===$('fsel').value)t=x});if(!t){o.innerHTML='<span class="bad">เลือกตารางน้ำมันก่อน</span>';return}
  var R=t.rows,C=t.cols,YR=axv(t.ya,R),XC=axv(t.xa,C),sf=new Float64Array(R*C),nn=new Float64Array(R*C),used=0,i,j;
@@ -417,7 +419,7 @@ $('acalc').onclick=function(){var o=$('aout'),t=null,MX=0.05,MINW=8,ns=hsN();APL
  APL={t:t,ch:ch};$('aput').disabled=false;
  var top=ch.slice().sort(function(a,b){return Math.abs(b[3]-1)-Math.abs(a[3]-1)}).slice(0,10),L='';
  top.forEach(function(e){L+='<br>รอบ '+YR[e[0]].toFixed(0)+' · คันเร่ง '+XC[e[1]].toFixed(1)+': '+(e[3]>1?'บางกว่าเป้า ':'หนากว่าเป้า ')+Math.abs((e[3]-1)*100).toFixed(1)+'% → น้ำมัน <b>'+(e[2]>1?'+':'')+((e[2]-1)*100).toFixed(1)+'%</b>'});
- o.innerHTML=src+' · ใช้ '+used+' ตัวอย่าง · เสนอแก้ <b>'+ch.length+'</b> ช่องใน '+esc(t.name)+' (เพิ่มน้ำมัน '+up+' / ลด '+dn+') · จำกัดครั้งละ ±5%'+L+
+ o.innerHTML=src+' · ใช้ '+used+' ตัวอย่าง · เสนอแก้ <b>'+ch.length+'</b> ช่องใน '+esc(t.name)+' (เพิ่มน้ำมัน '+up+' / ลด '+dn+') · จำกัดครั้งละ ±'+MXP+'%'+(MXP>10?' <span class="bad">(แก้เยอะต่อครั้ง: เช็ค AFR จริงก่อนขี่หนัก)</span>':'')+L+
   '<br><span class="bad">AFR นี้มาจากสูตร ADX ไม่ใช่ wideband ใช้เป็นแนวทางเท่านั้น</span>'};
 $('aput').onclick=function(){if(!APL||!APL.ch.length||!cur||DEF.indexOf(APL.t)<0)return;var t=APL.t,n=APL.ch.length;snap();
  APL.ch.forEach(function(e){wr(cur,t,e[0],e[1],rd(cur,t,e[0],e[1])*e[2])});APL=null;AS=[];$('aput').disabled=true;sel=null;show(t);
@@ -576,6 +578,156 @@ $('toFlash').onclick=function(){var d=build(),n=fname.replace(/\.bin$/i,'')+'_ed
   apply();
 })();
 </script><script>
+// XDF_IMPORT: read a TunerPro .xdf (XML) and use its tables / constants / flags for the BIN that is open.
+// Equations are evaluated by a small parser (never eval); only linear ones (raw * k + o) are editable.
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = 'k58xdf_';
+  function num(v, d) { if (v == null || v === '') return d; v = String(v).trim(); var n = /^-?0x/i.test(v) ? parseInt(v, 16) : parseFloat(v); return isFinite(n) ? n : d; }
+  // ---- safe arithmetic: numbers, one variable, + - * / ^ ( ) unary minus ----
+  function evalExpr(src, X) {
+    var t = String(src).replace(/\s+/g, ''), i = 0;
+    function peek() { return t[i]; }
+    function atom() {
+      if (peek() === '(') { i++; var v = add(); if (t[i++] !== ')') throw 0; return v; }
+      if (peek() === '-') { i++; return -pow(); }
+      if (peek() === '+') { i++; return pow(); }
+      var m = /^(\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+)/.exec(t.slice(i)); if (m) { i += m[0].length; return parseFloat(m[0]); }
+      m = /^[A-Za-z_]\w*/.exec(t.slice(i)); if (m) { i += m[0].length; return X; }
+      throw 0;
+    }
+    function pow() { var v = atom(); while (peek() === '^') { i++; v = Math.pow(v, atom()); } return v; }
+    function mul() { var v = pow(); while (peek() === '*' || peek() === '/') { var o = t[i++], w = pow(); v = o === '*' ? v * w : v / w; } return v; }
+    function add() { var v = mul(); while (peek() === '+' || peek() === '-') { var o = t[i++], w = mul(); v = o === '+' ? v + w : v - w; } return v; }
+    try { var r = add(); return i === t.length ? r : NaN; } catch (_) { return NaN; }
+  }
+  function linear(eq) {   // -> {k,o} or null
+    if (!eq || !String(eq).trim()) return { k: 1, o: 0 };
+    var f0 = evalExpr(eq, 0), f1 = evalExpr(eq, 1), f2 = evalExpr(eq, 255), f3 = evalExpr(eq, 4000);
+    if (![f0, f1, f2, f3].every(isFinite)) return null;
+    var k = f1 - f0, tol = 1e-6 * Math.max(1, Math.abs(f3), Math.abs(f2));
+    if (Math.abs(f2 - (f0 + 255 * k)) > tol || Math.abs(f3 - (f0 + 4000 * k)) > tol || k === 0) return null;
+    return { k: k, o: f0 };
+  }
+  function kid(el, tag) { if (!el) return null; for (var c = el.firstElementChild; c; c = c.nextElementSibling) if (c.tagName.toLowerCase() === tag.toLowerCase()) return c; return null; }
+  function kids(el, tag) { var r = []; if (!el) return r; for (var c = el.firstElementChild; c; c = c.nextElementSibling) if (c.tagName.toLowerCase() === tag.toLowerCase()) r.push(c); return r; }
+  function txt(el, tag, d) { var c = kid(el, tag); return c ? c.textContent.trim() : d; }
+  function rdu(d, o, bits, be) { return bits == 16 ? (be ? (d[o] << 8) | d[o + 1] : d[o] | (d[o + 1] << 8)) : d[o]; }
+  function ascending(d, off, n, bits, be, es) { if (n < 2) return true; var w = es || bits / 8; if (off < 0 || off + n * w > d.length) return false;
+    for (var i = 1; i < n; i++) if (rdu(d, off + i * w, bits, be) <= rdu(d, off + (i - 1) * w, bits, be)) return false; return true; }
+
+  function convert(xmlText, bin, fileName) {
+    var doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length) throw new Error('อ่านไฟล์ XML ไม่ได้');
+    var root = doc.documentElement; if (!/XDFFORMAT/i.test(root.tagName)) throw new Error('ไม่ใช่ไฟล์ XDF ของ TunerPro');
+    var hdr = kid(root, 'XDFHEADER'), bo = kid(hdr, 'BASEOFFSET'), dflt = kid(hdr, 'DEFAULTS');
+    var base = bo ? num(bo.getAttribute('offset'), 0) * (bo.getAttribute('subtract') === '1' ? -1 : 1) : 0;
+    var dLsb = dflt ? dflt.getAttribute('lsbfirst') === '1' : true;   // Honda images are little-endian
+    var title = txt(hdr, 'deftitle', '') || fileName.replace(/\.[^.]*$/, '');
+    var byId = {};
+    kids(root, 'XDFTABLE').concat(kids(root, 'XDFCONSTANT')).forEach(function (e) { var u = e.getAttribute('uniqueid'); if (u) byId[num(u, -1)] = e; });
+    function emb(el) {   // EMBEDDEDDATA -> layout or null
+      var e = kid(el, 'EMBEDDEDDATA'); if (!e || e.getAttribute('mmedaddress') == null) return null;
+      var f = num(e.getAttribute('mmedtypeflags'), dLsb ? 2 : 0), bits = num(e.getAttribute('mmedelementsizebits'), 8);
+      return { off: num(e.getAttribute('mmedaddress'), 0) + base, bits: bits, sg: !!(f & 1), be: !(f & 2), cm: !!(f & 4), flt: !!(f & 0x10000),
+        rows: num(e.getAttribute('mmedrowcount'), 0), cols: num(e.getAttribute('mmedcolcount'), 0),
+        rs: num(e.getAttribute('mmedmajorstridebits'), 0) / 8, es: num(e.getAttribute('mmedminorstridebits'), 0) / 8 };
+    }
+    function mathOf(el) { var m = kid(el, 'MATH'); return m ? m.getAttribute('equation') : ''; }
+    function axisOf(ax, n) {   // -> {off,bits,k,o,d,be} | {lab:[..],d} | null
+      if (!ax) return null;
+      var d = num(txt(ax, 'decimalpl', '1'), 1), cnt = num(txt(ax, 'indexcount', ''), n) || n;
+      var ei = kid(ax, 'embedinfo'), link = ei && ei.getAttribute('linkobjid');
+      if (link && byId[num(link, -2)]) {   // axis taken from another (1-D) table
+        var lz = kids(byId[num(link, -2)], 'XDFAXIS').filter(function (a) { return a.getAttribute('id') === 'z'; })[0] || byId[num(link, -2)];
+        var le = emb(lz), ll = linear(mathOf(lz)); if (le && ll && !le.flt && le.bits <= 16) return fixAx({ off: le.off, bits: le.bits, be: le.be, es: le.es || 0, k: ll.k, o: ll.o, d: num(txt(lz, 'decimalpl', d), d) }, cnt);
+      }
+      var e = emb(ax), l = linear(mathOf(ax));
+      if (e && l && !e.flt && e.bits <= 16 && (!ei || ei.getAttribute('type') !== '0')) return fixAx({ off: e.off, bits: e.bits, be: e.be, es: e.es || 0, k: l.k, o: l.o, d: d }, cnt);
+      var labs = kids(ax, 'LABEL').map(function (x) { return num(x.getAttribute('value'), NaN); });
+      if (labs.length && labs.every(isFinite)) return { lab: labs, d: d };
+      return null;
+    }
+    function fixAx(a, n) {   // pick the byte order that gives an ascending axis
+      if (a.bits == 16 && !ascending(bin, a.off, n, 16, a.be, a.es) && ascending(bin, a.off, n, 16, !a.be, a.es)) a.be = !a.be;
+      if (!a.es) delete a.es; return a;
+    }
+    var tables = [], scal = [], flags = [], skipped = [], ti = 0;
+    kids(root, 'XDFTABLE').forEach(function (te) {
+      var name = txt(te, 'title', 'ตาราง ' + (ti + 1)), axes = {};
+      kids(te, 'XDFAXIS').forEach(function (a) { axes[a.getAttribute('id')] = a; });
+      var z = axes.z, e = emb(z); if (!e) { skipped.push(name + ' (ไม่มีตำแหน่งข้อมูล)'); return; }
+      if (e.flt || e.bits > 16) { skipped.push(name + ' (ข้อมูล ' + e.bits + ' บิต/float)'); return; }
+      var xn = num(txt(axes.x, 'indexcount', ''), 0), yn = num(txt(axes.y, 'indexcount', ''), 0);
+      var rows = e.rows || yn || 1, cols = e.cols || xn || 1, w = e.es || e.bits / 8;
+      var span = e.cm ? (cols - 1) * (e.rs || rows * w) + rows * w : (rows - 1) * (e.rs || cols * w) + cols * w;
+      if (e.off < 0 || e.off + span > bin.length) { skipped.push(name + ' (ตำแหน่งเกินไฟล์)'); return; }
+      var l = linear(mathOf(z)), t = { id: 'x' + (ti++), name: name, off: e.off, rows: rows, cols: cols, bits: e.bits, k: l ? l.k : 1, o: l ? l.o : 0,
+        d: num(txt(z, 'decimalpl', '2'), 2), be: e.be ? 1 : 0 };
+      if (!l) t.rawEq = 1;
+      if (e.sg) t.sg = 1; if (e.cm) t.cm = 1; if (e.rs) t.rs = e.rs; if (e.es) t.es = e.es;
+      if (rows > 1 && cols > 1) { var xa = axisOf(axes.x, cols), ya = axisOf(axes.y, rows); if (xa) t.xa = xa; if (ya) t.ya = ya; }
+      else { t.ax = 1; if (rows > 1 && axes.y) { var a1 = axisOf(axes.y, rows); if (a1) t.ya = a1; } if (cols > 1 && axes.x) { var a2 = axisOf(axes.x, cols); if (a2) t.xa = a2; } }
+      tables.push(t);
+    });
+    kids(root, 'XDFCONSTANT').forEach(function (ce, i) {
+      var name = txt(ce, 'title', 'ค่า ' + (i + 1)), e = emb(ce), l = linear(mathOf(ce));
+      if (!e || e.flt || e.bits > 16 || e.off < 0 || e.off + e.bits / 8 > bin.length) { skipped.push(name + ' (ค่าเดี่ยวที่อ่านไม่ได้)'); return; }
+      scal.push({ id: 'c' + i, name: name + (l ? '' : ' (ค่าดิบ)'), at: e.off, bits: e.bits, be: e.be, k: l ? l.k : 1, o: l ? l.o : 0, d: num(txt(ce, 'decimalpl', '0'), 0) });
+    });
+    kids(root, 'XDFFLAG').forEach(function (fe, i) {
+      var name = txt(fe, 'title', 'สวิตช์ ' + (i + 1)), e = emb(fe), mask = num(txt(fe, 'mask', ''), 0);
+      if (!e || !mask || e.off < 0 || e.off >= bin.length) { skipped.push(name + ' (สวิตช์ที่อ่านไม่ได้)'); return; }
+      if (e.bits == 16 && mask > 255) { if (e.be) flags.push({ id: 'f' + i, name: name, at: e.off, mask: mask >> 8 }); else flags.push({ id: 'f' + i, name: name, at: e.off + 1, mask: mask >> 8 }); }
+      else flags.push({ id: 'f' + i, name: name, at: e.off, mask: mask & 255 });
+    });
+    if (!tables.length && !scal.length) throw new Error('ไม่พบตารางหรือค่าที่ใช้ได้ในไฟล์ XDF นี้');
+    var sig = ''; for (var k = 2; k < 9; k++) sig += String.fromCharCode(bin[k]);
+    return { sig: sig, name: 'XDF: ' + title, user: 1, xdfName: fileName, tables: tables, scal: scal, flags: flags, skipped: skipped, axes: [] };
+  }
+  function saved(sig) { try { var j = localStorage.getItem(KEY + sig); return j ? JSON.parse(j) : null; } catch (_) { return null; } }
+  window.k58UserModel = saved;
+  function apply(m) {   // switch the open BIN to model m, keep edits
+    M = m; DEF = m.tables.length ? m.tables : DEF; SCAL = m.scal; FLAGS = m.flags; tab = DEF[0];
+    tabs(); show(DEF[0]); APL = null; $('aput').disabled = true; fopts(); if (typeof haxApply === 'function') haxApply(false);
+    $('info').innerHTML = '<span class="ok">เปิดแล้ว: ' + esc(fname) + '</span> · ' + esc(m.name) + ' (' + m.sig.trim() + ')';
+  }
+  function status() {
+    var s = cur ? sigOf(cur) : (window.k58Pending ? sigOf(new Uint8Array(window.k58Pending.buf)) : ''), m = s && saved(s);
+    $('xdfOff').hidden = !m;
+    $('xinfo').innerHTML = m ? 'ใช้ XDF ที่นำเข้า: <b>' + esc(m.xdfName) + '</b> กับไฟล์รหัส ' + esc(s.trim()) + ' · ' + m.tables.length + ' ตาราง · ' + m.scal.length + ' ค่าเดี่ยว · ' + m.flags.length + ' สวิตช์' +
+      (m.skipped.length ? '<br><span class="mut">ข้ามไป ' + m.skipped.length + ' รายการ: ' + esc(m.skipped.slice(0, 8).join(', ')) + (m.skipped.length > 8 ? ' …' : '') + '</span>' : '') +
+      '<br><span class="bad">ตำแหน่งตารางมาจาก XDF ที่นำเข้าเอง ตรวจกับ TunerPro ก่อนแฟลช</span>' : 'นำเข้า XDF แล้วจะใช้กับไฟล์ BIN รหัสเดียวกันทุกครั้ง (จำไว้ในเครื่องนี้)';
+  }
+  $('xdf').onchange = function () {
+    var f = this.files[0]; this.value = ''; if (!f) return;
+    var bin = cur || (window.k58Pending && new Uint8Array(window.k58Pending.buf));
+    if (!bin) { $('xinfo').innerHTML = '<span class="bad">เปิดไฟล์ BIN ก่อน แล้วค่อยนำเข้า XDF ของรุ่นนั้น</span>'; return; }
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var m = convert(String(r.result), bin, f.name);
+        try { localStorage.setItem(KEY + m.sig, JSON.stringify(m)); } catch (_) { }
+        if (cur) apply(m); else { var p = window.k58Pending; load(p.buf, p.name); }
+        status();
+      } catch (e) { $('xinfo').innerHTML = '<span class="bad">นำเข้า XDF ไม่ได้: ' + esc(e.message || e) + '</span>'; }
+    };
+    r.readAsText(f);
+  };
+  $('xdfOff').onclick = function () {
+    if (!cur) return; var s = sigOf(cur); try { localStorage.removeItem(KEY + s); } catch (_) { }
+    var b = MODELS.filter(function (x) { return x.sig == s; })[0];
+    if (b) apply(b); else { $('edit').hidden = true; $('save').hidden = true; $('info').innerHTML = '<span class="bad">เลิกใช้ XDF แล้ว ไฟล์รหัสนี้ไม่มีแมพในตัว</span>'; }
+    status();
+  };
+  try { var a = +localStorage.getItem('k58amx'); if (a >= 1 && a <= 30) $('amx').value = a; } catch (_) { }
+  var origLoad = load;
+  load = function () { var r = origLoad.apply(this, arguments); status(); return r; };
+  status();
+  window.k58XdfConvert = convert;   // for tests
+})();
+</script>
+<script>
 // HIST_FULL: fit the whole history table (AFR etc.) on screen, inline or full screen; live values keep updating
 (function () {
   var $ = function (id) { return document.getElementById(id); };
