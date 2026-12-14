@@ -158,6 +158,7 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
     <button class="task" onclick="K58.smOpen()"><i>📱</i>จอเกจ<small>แตะสั่งเกจจากมือถือ</small></button>
     <button class="task" onclick="K58.mapOpen()"><i>🗺</i>จูนแมพ<small>แก้ไฟล์ BIN · ดู AFR</small></button>
     <button class="task" onclick="K58.tab('flash')"><i>⚡</i>แฟลช ECU<small>ส่งไฟล์ · เขียน ECU</small></button>
+    <button class="task" onclick="K58.tab('superfast')"><i>⚡</i>Super Fast<small>ตรวจ BIN · Auto Baud</small></button>
   </div>
   <details class="card" style="margin-top:4px"><summary style="cursor:pointer;font-weight:600">สถานะ ECU · GPS และข้อมูลดิบ</summary><div style="margin-top:10px">
     <span class="pill" id="ecm">ECM --</span><span class="pill" id="gps">GPS --</span><span class="pill" id="age">T20 --</span>
@@ -182,6 +183,7 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
   <div class="list">
     <button onclick="K58.mapOpen()"><i>🗺</i><span>แก้แมพ BIN<small>ตารางน้ำมัน · ไฟ · กราฟ 3D · ตาราง AFR</small></span></button>
     <button onclick="K58.tab('flash')"><i>⬆️</i><span>ส่งไฟล์ BIN เข้าเกจ / แฟลช ECU<small id="toolsBin">ทำทีละขั้น มีเช็กลิสต์ก่อนเขียน</small></span></button>
+    <button onclick="K58.tab('superfast')"><i>⚡</i><span>Super Fast<small>ตรวจ BIN และผล Auto Baud (ไม่เขียน ECU)</small></span></button>
   </div>
   <div class="secTitle">จอเกจ</div>
   <div class="list">
@@ -319,6 +321,7 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
 <!-- ======================= FLASH ======================= -->
 <section class="tab" id="t-flash">
   <button class="backRow" onclick="K58.tab('tools')">‹ เครื่องมือ</button>
+  <div class="card"><button class="alt" style="margin:0" onclick="K58.tab('superfast')">⚡ Super Fast · ตรวจ BIN</button></div>
   <div class="card"><h2>🗺 แก้แมพในไฟล์ BIN</h2>
     <p class="sub">เหมือนหน้าเว็บ /ecu-map: แก้ตาราง กราฟ 3D ตาราง History และดูค่าสดจากเกจทางบลูทูธ (เคอร์เซอร์วิ่งตามรอบ/คันเร่ง) · แก้ไฟล์ในโทรศัพท์เท่านั้น ไม่เขียน ECU</p>
     <button onclick="K58.mapOpen()">เปิดตัวแก้แมพ</button>
@@ -385,6 +388,49 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
     <div class="raw" id="ffState">--</div>
   </div>
   <p class="note">ไม่มีระบบกู้คืน และไม่มีการอ่าน ROM กลับมาตรวจ · พิสูจน์บน ECU จริงแล้วเฉพาะ 38770-K58-T81 · ใช้เวลาราว 1 นาทีครึ่ง</p>
+</section>
+
+<!-- ======================= SUPER FAST (LOCAL DIAGNOSTICS ONLY) ======================= -->
+<section class="tab" id="t-superfast">
+  <button class="backRow" onclick="K58.tab('tools')">‹ เครื่องมือ</button>
+  <div class="card">
+    <h2>⚡ Super Fast</h2>
+    <p class="note">โหมดตรวจสอบก่อนแฟลชเท่านั้น ไม่ส่ง BIN ไปยังเกจ ไม่เปลี่ยน Baud ของ ECU และไม่ลบหรือเขียน Flash</p>
+    <label for="sfBin">เลือกไฟล์ ECU BIN (48 / 64 KB)</label>
+    <input id="sfBin" type="file" accept=".bin,application/octet-stream">
+    <p class="muted" id="sfState" role="status">ยังไม่ได้เลือกไฟล์</p>
+    <div class="stat3">
+      <div><small>ขนาดไฟล์</small><b id="sfSize">--</b></div>
+      <div><small>Sum8</small><b id="sfSum">--</b></div>
+      <div><small>บล็อกข้อมูล</small><b id="sfBlocks">--</b></div>
+    </div>
+    <p class="muted">ID ณ ตำแหน่งอ้างอิงของ K58-T81: <b id="sfId">--</b></p>
+    <div class="raw" id="sfHash">SHA-256: --</div>
+    <label for="sfRef">BIN อ้างอิง (ไม่บังคับ)</label>
+    <input id="sfRef" type="file" accept=".bin,application/octet-stream">
+    <p class="muted" id="sfCompare">ยังไม่ได้เปรียบเทียบ</p>
+    <button class="alt" id="sfClear" type="button">ล้างไฟล์ที่เลือก</button>
+    <p class="muted">Sum8 คือผลรวมไบต์ mod 256 ไม่ใช่การรับรอง checksum เฉพาะ ECU; ID ตรงไม่ยืนยัน Boot Fast หรือความเข้ากันได้ทั้งหมด</p>
+  </div>
+  <div class="card">
+    <h2>ผล Auto Baud จาก PCAP เดิม</h2>
+    <p class="sub">ข้อมูลอ้างอิง F9999999.pcapng — ไม่ใช่ผลทดสอบของบอร์ดที่กำลังเชื่อมต่อ</p>
+    <div id="sfCapture" style="display:grid;gap:6px"></div>
+    <p class="muted">พบข้อมูลสะท้อนตรงครบ 96 ไบต์ที่ 62,500 bps เท่านั้น ข้อมูล FTDI ไม่ยืนยันว่า ECU ตอบ ACK หรือใช้ความเร็วนี้ได้กับทุกสาย</p>
+  </div>
+  <div class="card">
+    <h2>นำเข้าผล UART Loopback</h2>
+    <p class="sub">จากสเก็ตช์ทดสอบ ESP32 แยกต่างหาก โดยถอด ECU และ L9637D ทั้งหมด ไม่ใช่การทดสอบบนบัส K-Line</p>
+    <label for="sfLog">Serial Monitor JSON log</label>
+    <textarea id="sfLog" rows="5" style="width:100%;background:#0a0818;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px" placeholder="วาง log ตั้งแต่ uart-loopback-start ถึง uart-loopback-end"></textarea>
+    <button type="button" id="sfLogCheck">ตรวจผลทดสอบ</button>
+    <div id="sfLogRes" class="raw" role="status">ยังไม่มีผลทดสอบ</div>
+  </div>
+  <div class="card danger">
+    <h2>การเขียน Super Fast ยังไม่ได้เปิดใช้</h2>
+    <p class="sub">ยังไม่ยืนยัน Boot Fast สำหรับ K58-T81 และยังไม่ทดสอบคำสั่งเขียนความเร็วสูงในเฟิร์มแวร์ที่เชื่อมต่อ ระบบแฟลชปกติเดิมไม่ได้เปลี่ยนแปลง</p>
+    <button class="alt" onclick="K58.tab('flash')">กลับหน้าแฟลชปกติเดิม</button>
+  </div>
 </section>
 
 <!-- ======================= LOG ======================= -->
@@ -1888,7 +1934,7 @@ window.K58 = (() => {
     if (name !== current) prevTab = current;
     current = name;
     document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('on', s.id === 't-' + name));
-    const under = ['dtc', 'flash', 'log', 'conn'].includes(name) ? 'tools' : name;
+    const under = ['dtc', 'flash', 'log', 'conn', 'superfast'].includes(name) ? 'tools' : name;
     document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === under));
     clearInterval(logTimer);
     clearInterval(gfTimer);
@@ -1904,6 +1950,7 @@ window.K58 = (() => {
     if (tzOn) { topClose(); return true; }
     if (gzOn) { gaugeClose(); return true; }
     if (vdOn) { vdClose(); return true; }
+    if (current === 'superfast') { tab('tools'); return true; }
     if (['dtc', 'flash', 'log', 'conn'].includes(current) && authed) { tab('tools'); return true; }
     if (current !== 'dash' && authed) { tab('dash'); return true; } return false;
   }
@@ -1923,6 +1970,95 @@ window.K58 = (() => {
 
   return { onLine, onEvent, scan, connect, disconnect, act, confirmAct, download, tab, back, savePin,
            saveSettings, saveRace, lcd, setPhoneGps, binProgress, vdOpen, vdClose, smOpen, smClose, smKey, smHiRes, smPause, rcOpen, rcClose, rcAct, rcSlot, axSet, mapOpen, mapClose, liveSnap, liveFast, binFromGauge, ecuFileBytes, gaugeOpen, gaugeClose, topOpen, topClose, topClear, topShare, usbCheck, binUpload, fwOta, gfArm, gfStart, ecuInfo, flashStop, clearDtc, logPause, logSave, get last() { return last; } };
+})();
+</script>
+<script>
+// Super Fast local diagnostics. No K58.act/cmd/AndroidBle calls or BLE writes.
+(function () {
+  'use strict';
+  const sf = id => document.getElementById(id);
+  const format = n => Number(n).toLocaleString('en-US');
+  const hex = n => Number(n).toString(16).padStart(2,'0').toUpperCase();
+  const RATES=[200000,181818,153846,125000,62500,10400];
+  let generation=0;
+  function readLocal(file) {
+    if (typeof file.arrayBuffer === 'function') return file.arrayBuffer();
+    return new Promise((resolve,reject) => {const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('อ่านไฟล์ไม่สำเร็จ'));reader.readAsArrayBuffer(file);});
+  }
+  function inspect(bytes) {
+    if (![49152,65536].includes(bytes.length)) throw new Error('รองรับเฉพาะขนาด 49,152 หรือ 65,536 ไบต์');
+    let sum=0,blocks=0;
+    for(let off=0;off<bytes.length;off+=128) {
+      let nonFF=false;
+      for(let i=off;i<off+128;i++){sum=(sum+bytes[i])&255;if(bytes[i]!==255)nonFF=true;}
+      if(nonFF)blocks++;
+    }
+    const id=bytes.length===65536?Array.from(bytes.slice(0x260c,0x2611),hex).join(' '):null;
+    return {sum,blocks,id,matches:id==='01 02 B9 0D 01'};
+  }
+  function clearOutput() {
+    ['sfSize','sfSum','sfBlocks','sfId'].forEach(id=>sf(id).textContent='--');
+    sf('sfHash').textContent='SHA-256: --';
+    sf('sfCompare').textContent='ยังไม่ได้เปรียบเทียบ';
+    sf('sfState').className='muted';
+  }
+  async function refresh() {
+    const job=++generation, file=sf('sfBin').files[0], ref=sf('sfRef').files[0];
+    clearOutput();
+    sf('sfState').textContent=file?'กำลังตรวจไฟล์…':'ยังไม่ได้เลือกไฟล์';
+    if(!file)return;
+    try {
+      if(![49152,65536].includes(file.size))throw new Error('ขนาดไฟล์ไม่ใช่ 48 หรือ 64 KB: '+format(file.size)+' ไบต์');
+      const bytes=new Uint8Array(await readLocal(file)); if(job!==generation)return;
+      const info=inspect(bytes);
+      sf('sfSize').textContent=format(bytes.length/1024)+' KB';
+      sf('sfSum').textContent='0x'+hex(info.sum);
+      sf('sfBlocks').textContent=info.blocks+'/'+bytes.length/128;
+      sf('sfId').textContent=info.id||'ไม่ยืนยันตำแหน่ง ID สำหรับ 48 KB';
+      sf('sfState').textContent=file.name+' · '+format(bytes.length)+' ไบต์ · '+(info.matches?'พบ ID อ้างอิง K58-T81 (ยังไม่ยืนยันการแฟลช)':info.id?'ID ไม่ตรง K58-T81':'48 KB: ตรวจขนาดได้ แต่ยังไม่ยืนยันรุ่น');
+      sf('sfState').className=info.matches?'ok':'amb';
+      if(ref){
+        if(ref.size!==bytes.length)sf('sfCompare').textContent='ขนาด BIN อ้างอิงไม่เท่ากัน';
+        else {const b=new Uint8Array(await readLocal(ref));if(job!==generation)return;let diff=0;for(let i=0;i<b.length;i++)if(b[i]!==bytes[i])diff++;sf('sfCompare').textContent='ต่างจาก '+ref.name+' จำนวน '+format(diff)+' / '+format(bytes.length)+' ไบต์';}
+      }
+      if(window.crypto&&window.crypto.subtle){
+        try {
+          const hash=new Uint8Array(await window.crypto.subtle.digest('SHA-256',bytes));if(job!==generation)return;
+          sf('sfHash').textContent='SHA-256: '+Array.from(hash,x=>hex(x).toLowerCase()).join('');
+        } catch(e) {if(job===generation)sf('sfHash').textContent='SHA-256: เบราว์เซอร์คำนวณไม่ได้';}
+      }else sf('sfHash').textContent='SHA-256: เบราว์เซอร์ไม่รองรับ Web Crypto';
+    } catch(e){if(job!==generation)return;clearOutput();sf('sfState').className='err';sf('sfState').textContent=String(e.message||e);}
+  }
+  function captureRow(baud,rx){
+    const el=document.createElement('div');el.className='tile';el.style.display='flex';el.style.justifyContent='space-between';el.style.gap='10px';
+    const title=document.createElement('span'), result=document.createElement('span');
+    title.textContent=format(baud)+' bps';result.className=rx===96?'ok':'err';result.textContent=rx+'/96 '+(rx===96?'ตรงทุกไบต์':'ไม่ตรง');
+    el.appendChild(title);el.appendChild(result);sf('sfCapture').appendChild(el);
+  }
+  [[200000,48],[181818,47],[153846,14],[125000,35],[62500,96]].forEach(a=>captureRow(a[0],a[1]));
+  function parseLog(text){
+    let started=false,ended=false,chosen=null;const rows=new Map();
+    for(const line of text.split(/\r?\n/)){
+      let r;try{r=JSON.parse(line.trim());}catch(e){continue;}
+      if(!r||typeof r!=='object')continue;
+      if(r.kind==='uart-loopback-start'){started=r.scope==='isolated-ttl-only'&&r.rounds===5;ended=false;chosen=null;rows.clear();}
+      if(!started||ended)continue;
+      if(r.kind==='uart-loopback-end'&&r.scope==='isolated-ttl-only'){ended=true;chosen=r.selected;continue;}
+      if(r.kind!=='uart-loopback-result')continue;
+      if(!RATES.includes(r.baud)||r.rounds!==5||!Number.isInteger(r.pass)||r.pass<0||r.pass>5||!Number.isInteger(r.received)||r.received<0||r.expected!==480||typeof r.exact!=='boolean'||rows.has(r.baud))throw new Error('รูปแบบ log ผิดหรือข้อมูลซ้ำ');
+      rows.set(r.baud,r);
+    }
+    if(!started||!ended||rows.size!==RATES.length)throw new Error('ต้องวาง log ครบทั้ง 6 ความเร็ว');
+    const exact=r=>r.pass===5&&r.received===480&&r.exact===true;
+    const selected=RATES.find(n=>exact(rows.get(n)))||0;
+    if(selected!==chosen)throw new Error('ค่า selected ไม่ตรงกับผลทดสอบ');
+    return RATES.map(n=>format(n)+' bps: '+rows.get(n).pass+'/5 รอบ · '+(exact(rows.get(n))?'ผ่าน':'ไม่ผ่าน')).join('\n')
+      +'\nUART TTL สูงสุดที่ผ่าน: '+(selected?format(selected)+' bps':'ไม่มี')+'\nไม่ใช่ความเร็วแฟลช ECU';
+  }
+  sf('sfBin').addEventListener('change',refresh);
+  sf('sfRef').addEventListener('change',refresh);
+  sf('sfClear').addEventListener('click',()=>{generation++;sf('sfBin').value='';sf('sfRef').value='';clearOutput();sf('sfState').textContent='ยังไม่ได้เลือกไฟล์';});
+  sf('sfLogCheck').addEventListener('click',()=>{try{sf('sfLogRes').textContent=parseLog(sf('sfLog').value);sf('sfLogRes').className='raw';}catch(e){sf('sfLogRes').textContent=e.message;sf('sfLogRes').className='raw err';}});
 })();
 </script>
 </body></html>
