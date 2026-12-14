@@ -419,14 +419,14 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
     <p class="muted">พบข้อมูลสะท้อนตรงครบ 96 ไบต์ที่ 62,500 bps เท่านั้น ข้อมูล FTDI ไม่ยืนยันว่า ECU ตอบ ACK หรือใช้ความเร็วนี้ได้กับทุกสาย</p>
   </div>
   <div class="card">
-    <h2>Live Auto Baud · BLE Bench</h2>
-    <p class="note">ใช้ ESP32 แยกที่ลง K58_BLE_UART_BENCH เท่านั้น ถอด ECU และ L9637D ออกทั้งหมด ไม่ใช่การวัดความเร็ว K-Line</p>
-    <p class="sub">เชื่อม TX27 กับ RX22 บน ESP32 ตัวทดสอบ จากนั้นเชื่อม BLE ชื่อ UART_BENCH_DIAG และพิมพ์ ARM ใน USB Serial Monitor 115200</p>
-    <div class="row"><button type="button" id="lbConnect">เชื่อม BLE Bench</button><button type="button" class="alt" id="lbDisconnect" disabled>ตัด BLE Bench</button></div>
-    <p id="lbStatus" role="status" class="muted">ยังไม่ได้เชื่อมบอร์ดทดสอบ</p>
-    <div class="row"><button type="button" id="lbStart" disabled>เริ่มทดสอบ Live</button><button type="button" class="alt" id="lbStop" disabled>หยุด</button></div>
-    <div style="overflow-x:auto"><table style="width:100%;text-align:right;font-size:12px;margin-top:12px"><thead><tr><th>bps</th><th>TX</th><th>RX</th><th>ตรง</th><th>รอบผ่าน</th><th>ผล</th></tr></thead><tbody id="lbRows"></tbody></table></div>
-    <div id="lbBest" class="raw" role="status">ยังไม่มีผลความเร็ว TTL</div>
+    <h2>Live Auto Baud · เกจเดิม (อ่านอย่างเดียว)</h2>
+    <p class="note">ใช้ Bluetooth K58_GAUGE ที่เชื่อมอยู่ ไม่ต้องค้นหา BLE เพิ่ม ไม่ต้องต่อ TX/RX เข้าหากัน ไม่เปลี่ยน baud หรือส่งคำสั่งเพิ่มเข้า ECU</p>
+    <p class="sub">ตรวจความเร็วที่ตั้งในเกจและเฟรมตอบกลับที่ผ่าน checksum จากการอ่านปกติ ตรวจแบบสด ไม่ใช่การสแกนความเร็ว Boot Fast</p>
+    <div class="row"><button type="button" id="lbStart">เริ่มตรวจสด</button><button type="button" class="alt" id="lbStop" disabled>หยุด</button></div>
+    <p id="lbStatus" role="status" class="muted">เชื่อมต่อเกจตามปกติก่อน</p>
+    <div class="stat3"><div><small>Baud ที่ตั้ง</small><b id="lbBaud">—</b></div><div><small>เฟรมใหม่ในรอบล่าสุด</small><b id="lbFrames">—</b></div><div><small>อายุคำตอบ</small><b id="lbAge">—</b></div></div>
+    <div style="overflow-x:auto"><table style="width:100%;text-align:left;font-size:13px;margin-top:12px"><thead><tr><th>bps</th><th>หลักฐานล่าสุด</th></tr></thead><tbody id="lbRows"></tbody></table></div>
+    <div id="lbBest" class="raw" role="status">ยังไม่มีผลตรวจสด</div>
   </div>
   <div class="card">
     <h2>นำเข้าผล UART Loopback</h2>
@@ -951,7 +951,14 @@ window.K58 = (() => {
   }
   function disconnect() { AndroidBle.disconnect(); }
 
+  let sfConnectionEpoch = 0;
+  function sfDiagSession() { return linked && authed ? sfConnectionEpoch : -1; }
+  function sfDiagRead() {
+    if (sfDiagSession() < 0) return Promise.reject(new Error("ยังไม่ได้ยืนยัน PIN"));
+    return cmd("sfdiag", {}, 4000, 0, true);
+  }
   async function onState(state, detail) {
+    ++sfConnectionEpoch;
     if (state === 'connected') {
       linked = true; setConn('wait', 'กำลังยืนยัน PIN…');
       try {
@@ -1978,7 +1985,7 @@ window.K58 = (() => {
   btTab.addEventListener('touchend', ev => { if (lp === 'done') ev.preventDefault(); else clearTimeout(lp); lp = null; });
   setTimeout(() => { if (last) connect(last); }, 400);   // auto-reconnect to the last gauge
 
-  return { onLine, onEvent, scan, connect, disconnect, act, confirmAct, download, tab, back, savePin,
+  return { onLine, onEvent, scan, connect, disconnect, sfDiagSession, sfDiagRead, act, confirmAct, download, tab, back, savePin,
            saveSettings, saveRace, lcd, setPhoneGps, binProgress, vdOpen, vdClose, smOpen, smClose, smKey, smHiRes, smPause, rcOpen, rcClose, rcAct, rcSlot, axSet, mapOpen, mapClose, liveSnap, liveFast, binFromGauge, ecuFileBytes, gaugeOpen, gaugeClose, topOpen, topClose, topClear, topShare, usbCheck, binUpload, fwOta, gfArm, gfStart, ecuInfo, flashStop, clearDtc, logPause, logSave, get last() { return last; } };
 })();
 </script>
@@ -2072,100 +2079,77 @@ window.K58 = (() => {
 })();
 </script>
 <script>
-// Independent BLE bench; never accesses the existing gauge BLE bridge or its service.
+// V4: use ONLY the existing authenticated K58_GAUGE connection.
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
 const rates=[200000,181818,153846,125000,62500,10400];
-const uuid=n=>'6c5d'+n+'-5728-42d6-9e70-506f4e6b0001';
-let device=null, control=null,status=null, rows=[], gen=0,timer=null,state=-1,connecting=false,busy=false,reading=false;
-const labels=['LOCKED — พิมพ์ ARM ทาง USB','ARMED — พร้อมทดสอบ','RUNNING — กำลังวัด','DONE — จบ UART Loopback','ABORTED — หยุดทดสอบ'];
-function actions(){
- const active=!!control&&!!device?.gatt?.connected;
- $('lbConnect').disabled=connecting||active;
- $('lbDisconnect').disabled=!active&&!connecting;
- $('lbStart').disabled=!active||state!==1||busy||reading;
- $('lbStop').disabled=!active||(state!==1&&state!==2)||busy||reading;
+let running=false, gen=0, timer=null, prev=null, session=-1;
+const fmt=n=>n.toLocaleString('en-US');
+const u32=n=>Number.isInteger(n)&&n>=0&&n<=4294967295;
+function valid(d){
+ return d&&d.v===4&&d.scope==='normal-gauge-readonly'&&rates.includes(d.baud)&&
+ [d.uptime,d.framesLive,d.framesO2].every(u32)&&
+ [d.enabled,d.initialized,d.fresh].every(x=>typeof x==='boolean')&&
+ (d.age===null||u32(d.age))&&(!d.fresh||(d.enabled&&d.initialized&&d.age!==null&&d.age<=1200));
 }
-function table(data){
+function table(baud, outcome){
  $('lbRows').replaceChildren();
- rates.forEach((baud,i)=>{
-   const r=data[i], tr=document.createElement('tr');
-   [baud.toLocaleString(),r?.sent??'—',r?.received??'—',r?.matched??'—',r?r.passes+'/5':'—',r?(r.exact?'PASS':'FAIL'):'—'].forEach(v=>{const td=document.createElement('td');td.textContent=String(v);tr.appendChild(td);});
+ rates.forEach(rate=>{
+   const tr=document.createElement('tr');
+   [fmt(rate),rate===baud?outcome:'ยังไม่ได้ทดสอบ'].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);});
    $('lbRows').appendChild(tr);
  });
 }
-function reset(message){
- ++gen;clearTimeout(timer);timer=null;
- const old=device;device=null;control=null;status=null;rows=[];state=-1;connecting=false;busy=false;reading=false;
- if(old?.gatt?.connected)old.gatt.disconnect();
- $('lbStatus').textContent=message;$('lbBest').textContent='ยังไม่มีผลความเร็ว TTL';table([]);actions();
+function clearResult(){
+ prev=null;
+ $('lbBaud').textContent='—';$('lbFrames').textContent='—';$('lbAge').textContent='—';
+ $('lbBest').textContent='ยังไม่มีผลตรวจสด';table(null,'');
 }
-function readStatus(v){
- if(v.byteLength!==12||v.getUint8(0)!==1||v.getUint8(1)>4||v.getUint8(2)>6||v.getUint8(3)!==6)throw Error('status protocol ไม่ตรง V3');
- const s={state:v.getUint8(1),count:v.getUint8(2),run:v.getUint32(4,true),best:v.getUint32(8,true)};
- if((s.state===3&&s.count!==6)||(s.state!==3&&s.best!==0)||(s.count>0&&s.run===0))throw Error('status ไม่สอดคล้อง');
- return s;
+function stop(msg){
+ ++gen;running=false;clearTimeout(timer);timer=null;
+ $('lbStart').disabled=false;$('lbStop').disabled=true;
+ clearResult();$('lbStatus').textContent=msg;
 }
-function readRow(v,i,run){
- if(v.byteLength!==16||v.getUint8(0)!==1||v.getUint8(1)!==i||v.getUint8(2)>5||v.getUint8(3)!==1||v.getUint32(4,true)!==run||v.getUint8(14)!==5||v.getUint8(15)>1)throw Error('ผลรอบไม่ตรง run');
- const r={passes:v.getUint8(2),sent:v.getUint16(8,true),received:v.getUint16(10,true),matched:v.getUint16(12,true),exact:v.getUint8(15)===1};
- const exact=r.passes===5&&r.sent===480&&r.received===480&&r.matched===480;
- if(exact!==r.exact||r.sent>480||r.matched>Math.min(r.sent,r.received)||r.passes*96>Math.min(r.sent,r.received,r.matched))throw Error('ข้อมูลผลไม่สอดคล้อง');
- return r;
-}
+function visible(){return $('t-superfast').classList.contains('on')&&!document.hidden;}
 async function poll(g){
- if(g!==gen||!status)return;
- if(busy){timer=setTimeout(()=>poll(g),150);return;}
- reading=true;actions();
+ if(g!==gen||!running)return;
+ if(!visible()||window.K58.sfDiagSession()!==session){stop('หยุดตรวจ — ออกจากหน้า หรือการเชื่อมต่อเปลี่ยน');return;}
  try{
-   const s=readStatus(await status.readValue());if(g!==gen)return;
-   const data=[];
-   for(let i=0;i<s.count;i++){
-     const value=await rows[i].readValue();if(g!==gen)return;
-     // A new run can begin while reading; retry a snapshot rather than treating stale data as a pass.
-     if(value.byteLength===16&&value.getUint32(4,true)!==s.run){timer=setTimeout(()=>poll(g),300);return;}
-     data.push(readRow(value,i,s.run));
-   }
-   const latest=readStatus(await status.readValue());if(g!==gen)return;
-   if(latest.run!==s.run||latest.state!==s.state||latest.count!==s.count||latest.best!==s.best){timer=setTimeout(()=>poll(g),150);return;}
-   let best=0;if(s.state===3){data.forEach((r,i)=>{if(r.exact)best=Math.max(best,rates[i]);});if(best!==s.best)throw Error('best baud ไม่ตรงผลรายแถว');}
-   state=s.state;table(data);$('lbStatus').textContent=labels[state]+' · '+s.count+'/6';
-   $('lbBest').textContent=state===3?(best?'TTL ที่ผ่านสูงสุด: '+best.toLocaleString()+' bps (ไม่ใช่ ECU baud)':'ไม่มี baud ที่ผ่านครบ 5 รอบ'):state===4?'หยุดแล้ว — ไม่มีค่าความเร็วที่รับรอง':'รอผลครบทุก baud';
-   actions();timer=setTimeout(()=>poll(g),750);
- }catch(e){if(g===gen)reset('อ่าน BLE ไม่สำเร็จ: '+e.message);}
- finally{if(g===gen){reading=false;actions();}}
+   const r=await window.K58.sfDiagRead();
+   if(g!==gen||!running)return;
+   if(!visible()||window.K58.sfDiagSession()!==session){stop('การเชื่อมต่อเปลี่ยน');return;}
+   if(!r?.ok){stop(r?.code===404?'เฟิร์มแวร์ยังไม่รองรับ V4 — อัปโหลดเกจ V4 ก่อน':('เกจไม่พร้อม: '+(r?.msg||'unknown')));return;}
+   const d=r.data;if(!valid(d))throw Error('ข้อมูลวินิจฉัยไม่ตรง V4');
+   let delta=null;
+   if(prev&&prev.baud===d.baud&&d.uptime>prev.uptime&&d.uptime-prev.uptime<=10000&&
+      d.framesLive>=prev.framesLive&&d.framesO2>=prev.framesO2&&prev.enabled&&prev.initialized&&d.enabled&&d.initialized)
+      delta=d.framesLive-prev.framesLive+d.framesO2-prev.framesO2;
+   prev=d;
+   const observed=d.fresh&&delta!==null&&delta>0;
+   $('lbBaud').textContent=fmt(d.baud);
+   $('lbFrames').textContent=delta===null?'—':fmt(delta);
+   $('lbAge').textContent=d.age===null?'—':fmt(d.age)+' ms';
+   const outcome=observed?'พบเฟรมใหม่ที่ผ่าน checksum':d.fresh?'รอเฟรมใหม่เพื่อยืนยัน':'ยังไม่มีหลักฐานสด';
+   table(d.baud,outcome);
+   $('lbStatus').textContent='ตรวจสดผ่าน K58_GAUGE · '+outcome;
+   $('lbBest').textContent=observed?'พบการตอบกลับที่ baud ปกติ '+fmt(d.baud)+' bps (ค่าที่ตั้ง ไม่ใช่ baud ที่วัดทางไฟฟ้า)':'ยังยืนยันความเร็วไม่ได้ในรอบล่าสุด';
+   timer=setTimeout(()=>poll(g),1000);
+ }catch(e){if(g===gen)stop('ตรวจสดไม่สำเร็จ: '+e.message);}
 }
-async function connect(){
- if(connecting||device?.gatt?.connected)return;
- if(!navigator.bluetooth){reset('เบราว์เซอร์ไม่รองรับ Web Bluetooth');return;}
- const g=++gen;connecting=true;actions();
- try{
-   const d=await navigator.bluetooth.requestDevice({filters:[{services:[uuid('0100')]}]});
-   if(g!==gen)return;device=d;
-   d.addEventListener('gattserverdisconnected',()=>{if(g===gen)reset('BLE Bench ตัดการเชื่อมต่อ');},{once:true});
-   const server=await d.gatt.connect();if(g!==gen){d.gatt.disconnect();return;}
-   const svc=await server.getPrimaryService(uuid('0100'));if(g!==gen)return;
-   const c=await svc.getCharacteristic(uuid('0101')), st=await svc.getCharacteristic(uuid('0102'));
-   const rr=[];for(let i=0;i<rates.length;i++)rr.push(await svc.getCharacteristic(uuid('011'+i)));
-   if(g!==gen)return;control=c;status=st;rows=rr;connecting=false;actions();poll(g);
- }catch(e){if(g===gen)reset('เชื่อม BLE Bench ไม่สำเร็จ: '+e.message);}
+function start(){
+ if(running)return;
+ session=window.K58.sfDiagSession();
+ if(session<0){stop('เชื่อม Bluetooth K58_GAUGE และยืนยัน PIN ก่อน');return;}
+ clearResult();running=true;
+ $('lbStart').disabled=true;$('lbStop').disabled=false;
+ $('lbStatus').textContent='กำลังอ่านสถานะเกจ…';
+ poll(++gen);
 }
-async function send(op){
- if(!control||busy||reading||!device?.gatt?.connected|| (op===1&&state!==1)||(op===2&&state!==1&&state!==2))return;
- const g=gen;busy=true;actions();
- try{
-   const b=Uint8Array.of(op);
-   if(control.writeValueWithResponse)await control.writeValueWithResponse(b);else await control.writeValue(b);
-   if(g===gen){state=-1;$('lbStatus').textContent='ส่งคำขอแล้ว — รอสถานะจากบอร์ด';}
- }catch(e){if(g===gen)reset('ส่ง BLE ไม่สำเร็จ: '+e.message);}
- finally{if(g===gen){busy=false;actions();}}
-}
-$('lbConnect').addEventListener('click',connect);
-$('lbDisconnect').addEventListener('click',()=>reset('ตัด BLE Bench แล้ว'));
-$('lbStart').addEventListener('click',()=>send(1));
-$('lbStop').addEventListener('click',()=>send(2));
-table([]);actions();
+$('lbStart').addEventListener('click',start);
+$('lbStop').addEventListener('click',()=>stop('หยุดตรวจสด'));
+table(null,'');
 })();
 </script>
+
 </body></html>
