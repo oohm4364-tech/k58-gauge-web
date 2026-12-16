@@ -1,18 +1,18 @@
 <!doctype html>
-<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>K58 V8 Stress Test</title>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>K58 V8.1 Stress Test</title>
 <style>
 :root{color-scheme:dark;--bg:#0d1120;--panel:#171e30;--line:#303b51;--muted:#a0afc6;--ink:#eef4ff;--accent:#5de0c4}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:780px;margin:auto;padding:24px 16px 48px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:26px}h1{font-size:24px;line-height:1.2;margin:0}h2{font-size:20px;margin:0 0 12px}.sub{color:var(--muted);font-size:14px;margin:5px 0 0}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px}p{margin:8px 0 12px}.note{padding:12px;background:#3b2b19;border:1px solid #72512b;color:#ffe1a6;border-radius:10px;font-size:14px}.row{display:flex;gap:8px;flex-wrap:wrap}button{cursor:pointer;border:0;border-radius:10px;background:var(--accent);color:#092821;padding:11px 16px;font:600 15px system-ui}button.alt{background:#28354a;color:var(--ink)}button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.status{font-size:14px;color:var(--muted);overflow-wrap:anywhere}.tag{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:100px;padding:5px 10px;font-size:12px;white-space:nowrap}.dot{width:8px;height:8px;border-radius:50%;background:#919db3}.tag.on .dot{background:var(--accent)}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}.metric{background:#101626;border-radius:12px;padding:12px}.metric small{color:var(--muted);font-size:12px;display:block}.metric strong{font-size:21px;font-variant-numeric:tabular-nums}.wide{grid-column:1/-1}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}th,td{padding:10px 7px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:500}td.pass{color:#64e5ab}td.fail{color:#ff9c95}input[type=file]{max-width:100%;font:inherit;font-size:14px;color:var(--muted);padding:10px 0}code{overflow-wrap:anywhere;word-break:break-all;font-size:12px}label{display:block}.divider{border-top:1px solid var(--line);margin:18px 0}footer{font-size:12px;color:var(--muted);text-align:center} @media(max-width:420px){main{padding:16px 12px}.card{padding:15px}h1{font-size:21px}header{gap:5px}.metric strong{font-size:18px}th,td{padding:8px 5px}}
 </style></head>
 <body><main>
-<header><div><h1>K58 V8 Stress Test</h1><p class="sub">L9637D Echo Bench · BLE</p></div><div class="tag" id="tag"><span class="dot"></span><span id="conn">ยังไม่เชื่อมต่อ</span></div></header>
+<header><div><h1>K58 V8.1 Stress Test</h1><p class="sub">L9637D Echo Bench · BLE</p></div><div class="tag" id="tag"><span class="dot"></span><span id="conn">ยังไม่เชื่อมต่อ</span></div></header>
 <section class="card"><h2>เชื่อมต่อ ESP32</h2>
 <div class="note"><b>ใช้วงจร L9637D แยกจาก ECU และรถเท่านั้น</b> TX27 → L9637D TX, L9637D RX → RX22 (สัญญาณ 3.3 V เท่านั้น) ห้ามจัมเปอร์ TX/RX และห้ามนำไฟ 12 V เข้า ESP32 ตรวจคู่มือก่อนเปิดไฟ</div>
 <p class="status" id="message" role="status">เชื่อมต่อ K58_GAUGE ที่ลง V8 แล้ว จากนั้นเปิด USB Serial Monitor ที่ 115200 และพิมพ์ ARM KLINE</p>
 <div class="row"><button id="connect">เชื่อม Bluetooth</button><button id="disconnect" class="alt" disabled>ตัดการเชื่อมต่อ</button></div>
 </section>
-<section class="card"><h2>Stress Test · 153,846 bps</h2>
-<p class="sub">96 ไบต์ × 1,000 รอบ = 96,000 ไบต์ · ทดสอบ echo บนโต๊ะเท่านั้น</p>
+<section class="card"><h2>Stress Test · 62,500 bps</h2>
+<p class="sub">ล็อกความเร็ว 62,500 bps · 96 ไบต์ × 1,000 รอบ = 96,000 ไบต์ · ทดสอบ echo บนโต๊ะเท่านั้น</p>
 <div class="metrics">
 <div class="metric"><small>สถานะ</small><strong id="runstate">LOCKED</strong></div>
 <div class="metric"><small>ผลการทดสอบ</small><strong id="result">—</strong></div>
@@ -32,7 +32,7 @@
 <label for="bin">เลือกไฟล์ .bin</label><input type="file" id="bin" accept=".bin,application/octet-stream">
 <div class="metrics"><div class="metric"><small>ขนาด</small><strong id="size">—</strong></div><div class="metric"><small>Sum8</small><strong id="sum">—</strong></div><div class="metric wide"><small>SHA-256</small><code id="hash">—</code></div></div>
 <p id="binmsg" class="status" role="status">ยังไม่มีไฟล์ · ไม่ใช่การรับรอง checksum ของ ECU</p><button id="clear" class="alt">ล้างไฟล์</button></section>
-<footer>K58 V8 · ไม่มีคำสั่งแฟลช ลบ หรืออัปโหลด BIN</footer>
+<footer>K58 V8.1 · FIXED 62,500 bps · ไม่มีคำสั่งแฟลช ลบ หรืออัปโหลด BIN</footer>
 </main><script>
 'use strict';
 const $=id=>document.getElementById(id);
