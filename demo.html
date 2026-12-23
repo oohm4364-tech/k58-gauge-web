@@ -354,6 +354,14 @@ html.wantLand body::after{content:"↻ หมุนโทรศัพท์เ�
     <button onclick="K58.binUpload()" id="binUpBtn">ส่ง BIN เข้าเกจ</button>
     <div class="bar"><i id="binBar"></i></div>
     <p class="muted" id="gaugeBin">ไฟล์ในเกจ: --</p>
+    <label class="muted" style="display:block;margin:8px 0 2px">ความเร็วแฟลช</label>
+    <select id="gfFast" onchange="localStorage.setItem('k58.fast',this.value)" style="width:100%;padding:10px;border-radius:10px;font-size:15px">
+      <option value="0">ปกติ 10400 · ราว 1 นาทีครึ่ง · ใช้ได้ทุกกล่อง</option>
+      <option value="62500">เร็ว 62500 · ราว 25 วิ · ต้องติดตั้ง Boot Fast แล้ว</option>
+      <option value="125000">เร็วมาก 125000 · ราว 20 วิ · ทดลอง</option>
+      <option value="200000">เร็วสุด 200000 · ราว 18 วิ · ทดลอง</option>
+    </select>
+    <p class="muted" style="margin:4px 0 8px">เกจอ่านโซน boot ก่อนลบ (อ่านอย่างเดียว): กล่องที่ยังไม่มี Boot Fast จะแฟลชแบบปกติให้เอง · กล่องที่มี Boot Fast จะไม่เขียนทับโซน boot · ครั้งแรกให้ลอง 62500 ก่อน</p>
     <div class="raw" id="gfState">สถานะ: --</div>
     <div class="bar"><i id="gfBar"></i></div>
     <div class="chk">
@@ -1917,7 +1925,7 @@ window.K58 = (() => {
   let mzOn = false, statusAt = 0, binParts = 0;
   function binProgress() { return Math.min(100, Math.round(binParts * 100 / 342)); }
   function mapOpen() {
-    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1797089489';
+    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1797976047';
     mzOn = true; $('mz').style.display = 'flex';
   }
   function mapClose() { mzOn = false; $('mz').style.display = 'none'; liveFast(false); }
@@ -2103,16 +2111,20 @@ window.K58 = (() => {
     finally { binBusy = false; $('binUpBtn').disabled = false; }
   }
   const GF = { LIVE_IO_DISABLED: 'เฟิร์มแวร์ล็อกอยู่', BAD_FRAME_SET: 'ไฟล์ BIN ไม่ถูกต้อง', STOP_REQUESTED: 'ถูกสั่งหยุด', TIMEOUT_ECHO: 'ไม่มีสัญญาณบนสาย K-Line',
-    TIMEOUT_REPLY: 'ECU ไม่ตอบ', WRONG_REPLY: 'ECU ตอบไม่ตรงที่คาด', WRONG_STATUS: 'สถานะ ECU ไม่ตรงที่คาด', WAKE_TIMEOUT: 'ปลุก ECU ไม่ขึ้น', ID_CHECK_FAILED: 'ID ของ ECU หรือไฟล์ไม่ตรง' };
+    TIMEOUT_REPLY: 'ECU ไม่ตอบ', WRONG_REPLY: 'ECU ตอบไม่ตรงที่คาด', WRONG_STATUS: 'สถานะ ECU ไม่ตรงที่คาด', WAKE_TIMEOUT: 'ปลุก ECU ไม่ขึ้น', ID_CHECK_FAILED: 'ID ของ ECU หรือไฟล์ไม่ตรง',
+    BOOT_NOT_FAST: 'กล่องนี้ยังไม่ได้ติดตั้ง Boot Fast (ID 01 01 88 ต้องมี Boot Fast)', BOOT_UNKNOWN: 'อ่านโซน boot ไม่ได้ — เลือกความเร็ว "ปกติ" แล้วลองใหม่',
+    FAST_LOST: 'สลับความเร็วแล้วคุยกับกล่องไม่ได้ (สายรับความเร็วนี้ไม่ไหว)' };
+  const gfSpeed = j => j.boot === 'BOOT_FAST' ? ('Boot Fast ✓' + (j.fastReq ? (j.fellBack ? ' · ลดความเร็วเหลือ ' + j.baud : ' · เร็ว ' + j.fastReq) : ' · 10400 ไม่เขียนโซน boot') + (j.resends ? ' · ส่งซ้ำ ' + j.resends + ' เฟรม' : ''))
+    : j.boot === 'STOCK' ? (j.noBoot ? 'กล่องยังไม่มี Boot Fast → แฟลชแบบปกติ 10400' : 'boot เดิม · 10400') : '';
   async function gfPoll() {
     if (!authed || current !== 'flash') return;
     try {
       const r = await cmd('ecuflash', { a: 'status' }); if (!r.ok) return; const j = r.data; gfStatus = j;
-      let t, pct = j.of ? Math.round(j.dataFrames * 100 / j.of) : 0, col = 'var(--amber)';
+      let t, pct = j.of ? Math.min(100, Math.round(j.dataFrames * 100 / j.of)) : 0, col = 'var(--amber)';
       if (!j.klineTxCompiled || !j.flashCompiled || !j.ff25Accepted) t = '🔒 เฟิร์มแวร์ล็อกการแฟลชอยู่ (#define ใน .ino)';
       else if (j.job == 1) t = (j.dataFrames == 0 ? (j.sends == 0 ? 'กำลังปลุก ECU' : 'กำลังเตรียม ECU') : (j.dataFrames < j.of ? 'กำลังเขียน ' + j.dataFrames + '/' + j.of : 'กำลังปิดงาน')) + ' · ' + Math.floor(j.elapsedMs / 1000) + ' วิ · ห้ามปิดกุญแจ';
-      else if (j.job == 2) { col = 'var(--lime)'; pct = 100; t = 'แฟลชเสร็จ ✓ ปิดกุญแจ รอ 10 วินาที เปิดใหม่ เกจจะตรวจตัวนับให้เอง'; }
-      else if (j.job == 3) { col = 'var(--bad)'; t = 'แฟลชไม่สำเร็จ: ' + (GF[j.fault] || j.fault) + (j.step ? ' · ขั้น ' + j.step : '') + '\n' + (j.pointOfNoReturn ? 'หยุดหลังเริ่มเขียน ECU อาจใช้งานไม่ได้ ให้เขียนซ้ำด้วย PC + Pon Remap' : 'หยุดก่อนเขียน ECU ไม่ถูกแก้ไข'); }
+      else if (j.job == 2) { col = 'var(--lime)'; pct = 100; t = 'แฟลชเสร็จ ✓ ใน ' + Math.round(j.elapsedMs / 1000) + ' วิ ปิดกุญแจ รอ 10 วินาที เปิดใหม่ เกจจะตรวจตัวนับให้เอง' + (gfSpeed(j) ? '\n' + gfSpeed(j) : ''); }
+      else if (j.job == 3) { col = 'var(--bad)'; t = 'แฟลชไม่สำเร็จ: ' + (GF[j.fault] || j.fault) + (j.step ? ' · ขั้น ' + j.step : '') + '\n' + (j.pointOfNoReturn ? 'หยุดหลังเริ่มเขียน ECU อาจใช้งานไม่ได้ ห้ามปิดกุญแจทันที ให้เขียนซ้ำด้วย PC (MyHondaECU Tool / Pon Remap)' : 'หยุดก่อนลบ ECU ไม่ถูกแก้ไข') + (gfSpeed(j) ? '\n' + gfSpeed(j) : ''); }
       else if (j.usedThisBoot) t = 'ใช้ไปแล้วในรอบนี้ — ปิด/เปิดกุญแจก่อนแฟลชอีกครั้ง';
       else if (j.armed) t = 'ปลดล็อกแล้ว พร้อมแฟลช — ติ๊กให้ครบแล้วกด "เริ่มแฟลช"';
       else if (j.armPrompt) t = 'รอกดจอหน้าปัดค้าง 3 วินาที';
@@ -2126,13 +2138,15 @@ window.K58 = (() => {
   function gfArm() { act('ecuflash', { a: 'arm', hold: 1 }); }
   function gfStart() {
     if (!gaugeBinInfo || !gaugeBinInfo.have) { toast('ยังไม่มี BIN ในเกจ', 'err'); return; }
-    if (!confirm('เริ่มแฟลช ECU? ห้ามปิดกุญแจ ห้ามสตาร์ท ราว 1 นาทีครึ่ง')) return;
+    const fast = $('gfFast').value;
+    if (!confirm('เริ่มแฟลช ECU' + (fast !== '0' ? ' แบบเร็ว ' + fast + ' (ถ้ากล่องมี Boot Fast)' : '') + '? ห้ามปิดกุญแจ ห้ามสตาร์ท ' + (fast !== '0' ? 'ราว 20-30 วินาที' : 'ราว 1 นาทีครึ่ง'))) return;
     const y = id => $(id).checked ? 'YES' : 'NO';
-    act('ecuflash', { a: 'start', spare: y('gfSpare'), backup: y('gfBackup'), power: y('gfPower'), bus: y('gfBus'), exp: y('gfExp'), sha: gaugeBinInfo.sha256.slice(0, 8) });
+    act('ecuflash', { a: 'start', spare: y('gfSpare'), backup: y('gfBackup'), power: y('gfPower'), bus: y('gfBus'), exp: y('gfExp'), sha: gaugeBinInfo.sha256.slice(0, 8), fast });
   }
   holdButton($('espGo'), espStart);
   holdButton($('ffGo'), ffStart);
   holdButton($('gfArmBtn'), gfArm);
+  { const v = localStorage.getItem('k58.fast'); $('gfFast').value = v === null ? '62500' : v; if (!$('gfFast').value) $('gfFast').value = '62500'; }
   document.querySelectorAll('.ffc,#ffExp').forEach(c => c.addEventListener('change', updFf));
 
   // ---------- tabs ----------

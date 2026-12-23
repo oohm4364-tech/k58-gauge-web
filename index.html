@@ -1,66 +1,1942 @@
 <!doctype html>
-<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>K58 V8.1 Stress Test</title>
+<html lang="th"><head><meta charset="utf-8"><title>K58 Gauge</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0b1220"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="K58 Gauge">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>K58 Gauge</title>
 <style>
-:root{color-scheme:dark;--bg:#0d1120;--panel:#171e30;--line:#303b51;--muted:#a0afc6;--ink:#eef4ff;--accent:#5de0c4}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main{max-width:780px;margin:auto;padding:24px 16px 48px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:26px}h1{font-size:24px;line-height:1.2;margin:0}h2{font-size:20px;margin:0 0 12px}.sub{color:var(--muted);font-size:14px;margin:5px 0 0}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px}p{margin:8px 0 12px}.note{padding:12px;background:#3b2b19;border:1px solid #72512b;color:#ffe1a6;border-radius:10px;font-size:14px}.row{display:flex;gap:8px;flex-wrap:wrap}button{cursor:pointer;border:0;border-radius:10px;background:var(--accent);color:#092821;padding:11px 16px;font:600 15px system-ui}button.alt{background:#28354a;color:var(--ink)}button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.status{font-size:14px;color:var(--muted);overflow-wrap:anywhere}.tag{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:100px;padding:5px 10px;font-size:12px;white-space:nowrap}.dot{width:8px;height:8px;border-radius:50%;background:#919db3}.tag.on .dot{background:var(--accent)}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}.metric{background:#101626;border-radius:12px;padding:12px}.metric small{color:var(--muted);font-size:12px;display:block}.metric strong{font-size:21px;font-variant-numeric:tabular-nums}.wide{grid-column:1/-1}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}th,td{padding:10px 7px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:500}td.pass{color:#64e5ab}td.fail{color:#ff9c95}input[type=file]{max-width:100%;font:inherit;font-size:14px;color:var(--muted);padding:10px 0}code{overflow-wrap:anywhere;word-break:break-all;font-size:12px}label{display:block}.divider{border-top:1px solid var(--line);margin:18px 0}footer{font-size:12px;color:var(--muted);text-align:center} @media(max-width:420px){main{padding:16px 12px}.card{padding:15px}h1{font-size:21px}header{gap:5px}.metric strong{font-size:18px}th,td{padding:8px 5px}}
+:root{color-scheme:dark;--bg:#05030d;--card:#0f0b22;--line:#2a2350;--neon:#20c9eb;--pink:#ff3fa4;--lime:#b7f17a;--amber:#ffd178;--txt:#eef3ff;--mut:#8f9bbd;--bad:#ff5d73}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 system-ui,"Noto Sans Thai",sans-serif}
+body{padding:0 0 74px}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(5,3,13,.94);border-bottom:1px solid var(--line)}
+header h1{font-size:1.05rem;margin:0;flex:1;letter-spacing:.04em}
+.dot{width:11px;height:11px;border-radius:50%;background:#555;box-shadow:0 0 0 0 transparent}
+.dot.on{background:var(--lime);box-shadow:0 0 10px var(--lime)}.dot.wait{background:var(--amber);animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.3}}
+#connLabel{font-size:.8rem;color:var(--mut);max-width:45vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{padding:12px;max-width:760px;margin:auto}
+section.tab{display:none}section.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
+.card h2{font-size:1rem;margin:0 0 10px;color:var(--neon)}
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:10px;margin-bottom:10px}
+.big{border:1px solid #1d4a63;border-radius:16px;padding:12px;background:linear-gradient(150deg,#0a2234,#0d0b22)}
+.big small{font-size:.7rem;letter-spacing:.12em;color:var(--mut)}
+.big b{display:block;font-size:clamp(2.6rem,13vw,4.6rem);line-height:1.1;font-variant-numeric:tabular-nums;color:var(--neon);text-shadow:0 0 14px rgba(32,201,235,.45)}
+.big.spd b{color:var(--lime);text-shadow:0 0 14px rgba(183,241,122,.35)}
+.rpmbar{height:8px;border-radius:5px;background:#1a1633;overflow:hidden;margin-top:6px}.rpmbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--neon),var(--pink));transition:width .15s}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:#100d26;border:1px solid var(--line);border-radius:12px;padding:9px;min-width:0}
+.tile small{display:block;font-size:.68rem;color:var(--mut);letter-spacing:.05em}
+.tile b{display:block;font-size:1.35rem;color:var(--amber);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.muted{color:var(--mut);font-size:.86rem}.note{border-left:3px solid var(--amber);padding-left:9px;color:#f2dca9;font-size:.85rem}
+.raw{font:12px/1.45 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;background:#04020b;border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0 0}
+label{display:block;margin:10px 0 4px;font-size:.86rem;color:#cfd6ef}
+input,select,button{font:inherit;color:var(--txt);border-radius:10px;border:1px solid #3b3366;background:#0a0818;padding:11px;width:100%}
+input[type=color]{height:56px;padding:3px}
+button{background:var(--neon);color:#021b24;border:0;font-weight:700;margin-top:8px;cursor:pointer}
+button.alt{background:#1e1946;color:var(--txt);border:1px solid #3b3366}
+button.warn{background:var(--amber);color:#2a1a00}button.bad{background:var(--bad);color:#fff}
+button:disabled{opacity:.45}
+.btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}.btns button{margin:0}
+.pill{display:inline-block;padding:3px 10px;border-radius:20px;background:#1e1946;font-size:.8rem;margin:2px 4px 2px 0}
+.ok{color:var(--lime)}.err{color:var(--bad)}.amb{color:var(--amber)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(6,1fr);background:#08061a;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;color:var(--mut);margin:0;border-radius:0;padding:9px 2px 8px;font-size:.72rem;font-weight:600}
+nav button span{display:block;font-size:1.25rem;line-height:1.2}
+nav button.on{color:var(--neon);box-shadow:inset 0 2px 0 var(--neon)}
+#devList .dev{display:flex;justify-content:space-between;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:#0b0920}
+#devList .dev button{width:auto;margin:0;padding:9px 16px}
+#toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#1e1946;border:1px solid #4a3f88;padding:10px 16px;border-radius:12px;max-width:90vw;display:none;z-index:9;font-size:.9rem}
+#log{height:62vh;overflow:auto;color:#8ff9d1}
+details summary{cursor:pointer;color:var(--neon);margin:6px 0}
+.lock{opacity:.5;pointer-events:none}
+.bar{height:16px;background:#1a1633;border-radius:9px;overflow:hidden;margin:10px 0}.bar i{display:block;height:100%;width:0;background:var(--amber);transition:width .3s}
+.danger{border-color:#8a3324;background:#1d0d12}.danger h2{color:#ff8a7a}
+.chk label{display:flex;gap:10px;align-items:flex-start;margin:9px 0;font-size:.9rem}.chk input{width:22px;height:22px;flex:none;margin:0}
+.hold{position:relative;overflow:hidden}.hold i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.35)}
+.flog{max-height:180px;overflow:auto}
+.sub{font-size:.8rem;color:var(--mut);margin:-4px 0 8px}
+
+/* ===== landscape race gauge ===== */
+#gz,#tz{position:fixed;inset:0;z-index:30;display:none;background:radial-gradient(ellipse at 50% 45%,#1c1c22 0%,#08080b 70%);overflow:hidden}
+#gz.on,#tz.on{display:block}
+#gz svg{position:absolute;inset:0;width:100%;height:100%}
+.gnum{font-family:system-ui,sans-serif;font-weight:900;font-style:italic;fill:#fff}
+.glab{font-family:system-ui,sans-serif;font-weight:800;fill:#ffe600}
+.gsm{font-family:system-ui,sans-serif;font-weight:700;fill:#fff}
+#gNeedle{transition:transform .22s linear;transform-origin:760px 370px}
+.gbtn{cursor:pointer}
+/* ===== top speed page ===== */
+#tz{background:linear-gradient(120deg,#123a5c 0%,#24306e 45%,#3b1c7a 100%)}
+#tz .wrap{position:absolute;inset:0;display:grid;grid-template-columns:1fr 2.3fr 1fr;grid-template-rows:auto 1fr;gap:1.6vh 1.4vw;padding:2.5vh 2vw}
+#tz h1{grid-column:1/4;margin:0;text-align:center;font:900 italic 6.4vh system-ui;letter-spacing:.08em;color:#fff;text-shadow:0 0 18px rgba(80,200,255,.6)}
+#tz h1 small{display:block;font:800 italic 2.2vh system-ui;letter-spacing:.3em;color:#7fe3ff}
+.tcol{display:flex;flex-direction:column;gap:1.6vh;min-height:0}
+.tbtn{background:#e9e9ee;color:#333;border:0;border-radius:0;font:600 3.6vh system-ui;padding:1.6vh 0;margin:0}
+.tbtn.dk{background:#4a4a55;color:#fff}
+.tbox{flex:1;display:flex;flex-direction:column;background:rgba(5,5,25,.72);min-height:0}
+.tbox .th{display:flex;align-items:center;justify-content:center;gap:1vw;background:#dcdce6;color:#555;font:500 3.6vh system-ui;padding:.8vh 0;position:relative}
+.tbox.dk .th{background:#4b4b56;color:#eee}
+.tbox .th input{position:absolute;right:.6vw;width:3.6vh;height:3.6vh;margin:0}
+.tbox .tv{flex:1;display:flex;align-items:center;justify-content:center;font:900 italic 6.4vh system-ui;color:#fff}
+.tbox .tv.s{font-size:4.2vh}
+.tmid{position:relative;background:rgba(10,8,40,.55);border-bottom:.8vh solid #6a5cff;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.tmid .name{font:400 5vh system-ui;color:#fff;background:none;border:0;text-align:center;width:70%;padding:0}
+.tmid .tbig{font:900 italic 27vh/1 system-ui;color:#fff;text-shadow:0 0 26px rgba(120,160,255,.5)}
+.tmid .unit{font:400 6vh system-ui;color:#fff;border-top:2px solid #fff;padding-top:1vh;width:70%;text-align:center}
+.tmid .ic{position:absolute;bottom:2vh;background:none;border:0;padding:0;margin:0;width:11vh;height:11vh;color:#fff}
+.tmid .ic svg{width:100%;height:100%}
+.tmid .meta{position:absolute;top:1.2vh;left:1vw;font:600 2.2vh system-ui;color:#bcd}
+#tHist{position:absolute;right:2vw;bottom:1vh;font:500 1.9vh system-ui;color:#cfd8ff;max-width:30vw;text-align:right}
+@media (orientation:portrait){#sm{flex-direction:column!important}#sm>div:first-child{flex:none!important;padding-top:40px}#sm>div:last-child{width:auto!important;flex-direction:row!important;flex-wrap:wrap}#sm>div:last-child>button{flex:1 1 30%}#sm>div:last-child>div{flex:1 1 100%}}
+/* EASY_UI */
+.hdrConn{margin-left:auto;display:flex;align-items:center;gap:7px;background:#14112b;border:1px solid var(--line);color:var(--txt);border-radius:20px;padding:7px 12px;font-size:.82rem;font-weight:600;width:auto;margin-top:0;margin-bottom:0}
+.tile,.big{cursor:pointer;-webkit-tap-highlight-color:transparent}.tile:active,.big:active{filter:brightness(1.3)}
+.tasks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.task{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:92px;margin:0;padding:14px;border-radius:18px;background:#141030;border:1px solid var(--line);color:var(--txt);text-align:left;font-size:1rem;font-weight:700}
+.task small{font-weight:400;color:var(--mut);font-size:.8rem}.task i{font-style:normal;font-size:1.5rem;line-height:1}
+.task.main{background:var(--neon);border-color:var(--neon);color:#021018}.task.main small{color:#053040}
+.secTitle{margin:16px 4px 8px;font-size:.8rem;font-weight:700;color:var(--mut);letter-spacing:.04em}
+.list{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:6px}
+.list button{display:flex;align-items:center;gap:12px;width:100%;margin:0;border-radius:0;background:none;color:var(--txt);text-align:left;padding:12px 14px;min-height:62px;border-bottom:1px solid var(--line);font-weight:600;font-size:1rem}
+.list button:last-child{border-bottom:0}.list button i{font-style:normal;width:38px;height:38px;flex:none;border-radius:11px;background:#1a1540;display:flex;align-items:center;justify-content:center;font-size:1.2rem}
+.list button span{flex:1;display:flex;flex-direction:column}.list button small{font-weight:400;color:var(--mut);font-size:.8rem}
+.list button:after{content:"›";color:var(--mut);font-size:1.4rem}
+.backRow{display:flex;align-items:center;gap:6px;margin:0 0 10px;width:auto;background:none;color:var(--neon);padding:6px 4px;font-weight:600}
+.steps{margin:6px 0 12px;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.steps li{display:flex;gap:10px;align-items:flex-start;line-height:1.45}.steps b.n{flex:none;width:26px;height:26px;border-radius:13px;background:var(--neon);color:#021018;display:flex;align-items:center;justify-content:center;font-size:.85rem}
+#vd{position:fixed;inset:0;z-index:34;display:none;background:var(--bg);flex-direction:column;padding:14px 16px calc(16px + env(safe-area-inset-bottom));gap:12px}
+#vd .val{font-size:3.4rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+#vdG{flex:1;min-height:140px;width:100%;background:#0d0a20;border:1px solid var(--line);border-radius:16px}
+.stat3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stat3 div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.stat3 small{display:block;color:var(--mut);font-size:.72rem}.stat3 b{font-size:1.25rem;font-variant-numeric:tabular-nums}
+nav{grid-template-columns:repeat(4,1fr)!important}
+html.wantLand body::after{content:"↻ หมุนโทรศัพท์เป็นแนวนอน";position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99;
+  background:#ffb020;color:#000;padding:6px 14px;border-radius:20px;font-weight:700;pointer-events:none;display:none}
+@media (orientation:portrait){html.wantLand body::after{display:block}}
 </style></head>
-<body><main>
-<header><div><h1>K58 V8.1 Stress Test</h1><p class="sub">L9637D Echo Bench · BLE</p></div><div class="tag" id="tag"><span class="dot"></span><span id="conn">ยังไม่เชื่อมต่อ</span></div></header>
-<section class="card"><h2>เชื่อมต่อ ESP32</h2>
-<div class="note"><b>ใช้วงจร L9637D แยกจาก ECU และรถเท่านั้น</b> TX27 → L9637D TX, L9637D RX → RX22 (สัญญาณ 3.3 V เท่านั้น) ห้ามจัมเปอร์ TX/RX และห้ามนำไฟ 12 V เข้า ESP32 ตรวจคู่มือก่อนเปิดไฟ</div>
-<p class="status" id="message" role="status">เชื่อมต่อ K58_GAUGE ที่ลง V8 แล้ว จากนั้นเปิด USB Serial Monitor ที่ 115200 และพิมพ์ ARM KLINE</p>
-<div class="row"><button id="connect">เชื่อม Bluetooth</button><button id="disconnect" class="alt" disabled>ตัดการเชื่อมต่อ</button></div>
+<body>
+<header><h1>K58 GAUGE</h1><button class="hdrConn" onclick="K58.tab('conn')" aria-label="การเชื่อมต่อบลูทูธ"><span class="dot" id="dot"></span><span id="connLabel">ยังไม่เชื่อมต่อ</span></button></header>
+<main>
+
+<!-- ======================= CONNECT ======================= -->
+<section class="tab on" id="t-conn">
+  <button class="backRow" onclick="K58.tab('tools')">‹ เครื่องมือ</button>
+  <div class="card"><h2>เชื่อมต่อเกจ</h2>
+    <ol class="steps"><li><b class="n">1</b><span>เปิดกุญแจรถ ให้จอเกจติด</span></li><li><b class="n">2</b><span>กด <b>ค้นหาเกจ</b> แล้วเลือก <b>K58_GAUGE</b></span></li><li><b class="n">3</b><span>ครั้งต่อไปแอปจะต่อให้เอง</span></li></ol>
+    <p class="muted">เปิดเกจ (ESP32) แล้วกดค้นหา จะเห็นชื่อ <b>K58_GAUGE</b> — ไม่ต้องจับคู่ใน Settings ของโทรศัพท์</p>
+    <button id="scanBtn" onclick="K58.scan()">🔍 ค้นหาเกจ</button>
+    <div id="devList"></div>
+    <div id="lastBox" style="display:none"><button class="alt" onclick="K58.connect(K58.last)">ต่อเกจล่าสุด <span id="lastAddr"></span></button></div>
+  </div>
+  <div class="card"><h2>PIN</h2>
+    <p class="muted">ต้องตรงกับ <code>K58_BLE_PIN</code> ในเฟิร์มแวร์ (ค่าเริ่มต้น 1234)</p>
+    <input id="pin" inputmode="numeric" autocomplete="off">
+    <button class="alt" onclick="K58.savePin()">บันทึก PIN</button>
+  </div>
+  <div class="card" id="discCard" style="display:none"><button class="alt" onclick="K58.tab('log')">📟 Serial Monitor</button><button class="bad" onclick="K58.disconnect()">ตัดการเชื่อมต่อ</button></div>
 </section>
-<section class="card"><h2>Stress Test · 62,500 bps</h2>
-<p class="sub">ล็อกความเร็ว 62,500 bps · 96 ไบต์ × 1,000 รอบ = 96,000 ไบต์ · ทดสอบ echo บนโต๊ะเท่านั้น</p>
-<div class="metrics">
-<div class="metric"><small>สถานะ</small><strong id="runstate">LOCKED</strong></div>
-<div class="metric"><small>ผลการทดสอบ</small><strong id="result">—</strong></div>
-<div class="metric wide"><small>รอบที่เสร็จ</small><strong id="progress">0 / 1,000 (0.0%)</strong><progress id="bar" value="0" max="1000" style="width:100%;accent-color:var(--accent)" aria-label="จำนวนรอบที่ทดสอบเสร็จ"></progress></div>
-<div class="metric"><small>TX (ไบต์)</small><strong id="tx">—</strong></div>
-<div class="metric"><small>RX (ไบต์)</small><strong id="rx">—</strong></div>
-<div class="metric"><small>ไบต์ตรงตามตำแหน่ง</small><strong id="matched">—</strong></div>
-<div class="metric"><small>ไบต์ที่คาดไว้แต่ไม่ตรง/ขาด</small><strong id="unmatched">—</strong></div>
-<div class="metric"><small>รอบผ่าน</small><strong id="passed">—</strong></div>
-<div class="metric"><small>รอบผิดพลาด</small><strong id="failed">—</strong></div>
-<div class="metric wide"><small>ไบต์ตรงจากรอบที่เสร็จ (%)</small><strong id="accuracy">—</strong></div>
+
+<!-- ======================= DASHBOARD ======================= -->
+<section class="tab" id="t-dash">
+  <div class="hero">
+    <div class="big" onclick="K58.vdOpen('rpm')"><small>รอบเครื่อง RPM</small><b id="rpm">--</b><div class="rpmbar"><i id="rpmBar"></i></div></div>
+    <div class="big spd" onclick="K58.vdOpen('spd')"><small>ความเร็ว กม./ชม.</small><b id="spd">--</b></div>
+  </div>
+  <div class="tiles">
+    <div class="tile" onclick="K58.vdOpen('tps')"><small>คันเร่ง %</small><b id="tps">--</b></div>
+    <div class="tile" onclick="K58.vdOpen('bat')"><small>แบต V</small><b id="bat">--</b></div>
+    <div class="tile" onclick="K58.vdOpen('eng')"><small>อุณหภูมิ °C</small><b id="eng">--</b></div>
+    <div class="tile" onclick="K58.vdOpen('inj')"><small>หัวฉีด ms</small><b id="inj">--</b></div>
+    <div class="tile" onclick="K58.vdOpen('ign')"><small>ไฟจุดระเบิด °</small><b id="ign">--</b></div>
+    <div class="tile" onclick="K58.vdOpen('afr')"><small>AFR (คำนวณ)</small><b id="afr">--</b></div>
+  </div>
+  <p class="muted" style="margin:8px 4px 0">แตะตัวเลขเพื่อดูกราฟ ต่ำสุด สูงสุด</p>
+  <div class="secTitle">จะทำอะไร</div>
+  <div class="tasks">
+    <button class="task main" onclick="K58.gaugeOpen()"><i>🏁</i>หน้าปัดเต็มจอ<small>ขี่รถ · Top Speed</small></button>
+    <button class="task" onclick="K58.smOpen()"><i>📱</i>จอเกจ<small>แตะสั่งเกจจากมือถือ</small></button>
+    <button class="task" onclick="K58.mapOpen()"><i>🗺</i>จูนแมพ<small>แก้ไฟล์ BIN · ดู AFR</small></button>
+    <button class="task" onclick="K58.tab('flash')"><i>⚡</i>แฟลช ECU<small>ส่งไฟล์ · เขียน ECU</small></button>
+  </div>
+  <details class="card" style="margin-top:4px"><summary style="cursor:pointer;font-weight:600">สถานะ ECU · GPS และข้อมูลดิบ</summary><div style="margin-top:10px">
+    <span class="pill" id="ecm">ECM --</span><span class="pill" id="gps">GPS --</span><span class="pill" id="age">T20 --</span>
+    <p class="muted" style="margin:8px 0 0">ECU ID: <b id="ecuId">--</b> · <span id="ecuIdSt">--</span><br><span id="clock">TH TIME --</span></p>
+    <details><summary>ข้อมูลเซนเซอร์และ RAW</summary><div class="raw" id="tele">--</div></details>
+    <p class="note">AFR ADX คือค่าคำนวณ ไม่ใช่ AFR ที่วัดจริง ห้ามใช้จูนเครื่องโดยไม่มี Wideband</p>
+  </div>
+  <details class="card"><summary style="cursor:pointer;font-weight:600">สลับหน้าจอเกจ</summary>
+    <div class="btns">
+      <button class="alt" onclick="K58.act('gauge',{p:0})">MAIN</button><button class="alt" onclick="K58.act('gauge',{p:1})">RIDE</button>
+      <button class="alt" onclick="K58.act('gauge',{p:2})">DATA</button><button class="alt" onclick="K58.act('gauge',{p:3})">GPS</button>
+      <button class="alt" onclick="K58.act('gauge',{p:4})">MENU</button><button class="alt" onclick="K58.act('gauge',{p:5})">AFR MAP</button>
+      <button class="alt" onclick="K58.act('gauge',{p:6})">AFR LIVE</button>
+    </div>
+  </details>
+  <p class="note">⚠️ อย่าดูหรือกดโทรศัพท์ขณะขับขี่</p>
+</section>
+
+<!-- ======================= TOOLS ======================= -->
+<section class="tab" id="t-tools">
+  <div class="secTitle">จูนเครื่อง</div>
+  <div class="list">
+    <button onclick="K58.mapOpen()"><i>🗺</i><span>แก้แมพ BIN<small>ตารางน้ำมัน · ไฟ · กราฟ 3D · ตาราง AFR</small></span></button>
+    <button onclick="K58.tab('flash')"><i>⬆️</i><span>ส่งไฟล์ BIN เข้าเกจ / แฟลช ECU<small id="toolsBin">ทำทีละขั้น มีเช็กลิสต์ก่อนเขียน</small></span></button>
+  </div>
+  <div class="secTitle">จอเกจ</div>
+  <div class="list">
+    <button onclick="K58.smOpen()"><i>📱</i><span>จอเกจบนมือถือ<small>เห็นภาพจอเกจ แตะสั่งได้</small></span></button>
+    <button onclick="K58.rcOpen()"><i>🖐</i><span>รีโมตจอเกจ<small>ปุ่มเปลี่ยนหน้า · แก้ช่องตัวเลข · แกนตาราง AFR</small></span></button>
+  </div>
+  <div class="secTitle">เครื่องยนต์และการเชื่อมต่อ</div>
+  <div class="list">
+    <button onclick="K58.tab('dtc')"><i>🩺</i><span>อ่านโค้ดเสีย (DTC)<small>อ่าน · สแกน · ดาวน์โหลดรายงาน</small></span></button>
+    <button onclick="K58.tab('conn')"><i>🔵</i><span>บลูทูธและ PIN<small id="toolsConn">เชื่อมต่อ · ตัดการเชื่อมต่อ</small></span></button>
+    <button onclick="K58.tab('log')"><i>📟</i><span>Serial Monitor<small>ข้อความจากเกจ สำหรับช่าง</small></span></button>
+  </div>
+  <p class="note" style="margin-top:14px">⚠️ อย่าดูหรือกดโทรศัพท์ขณะขับขี่</p>
+</section>
+
+<!-- ======================= RACE ======================= -->
+<section class="tab" id="t-race">
+  <div class="card"><h2>🏁 QSTARZ Race Data</h2>
+    <p id="raceInfo" class="muted">--</p>
+    <div class="row"><button onclick="K58.download('csv',{w:'history'})">📥 ผล Drag / Lap (CSV)</button>
+    <button onclick="K58.download('csv',{w:'track'})">📍 เส้นทาง GPS (CSV)</button></div>
+    <div class="row"><button class="alt" onclick="K58.act('glog',{a:'start'})">เริ่ม GPS LOGGER</button>
+    <button class="alt" onclick="K58.act('glog',{a:'stop'})">หยุด GPS LOGGER</button></div>
+    <p class="muted">ไฟล์ถูกบันทึกที่ Download/K58 · ทำตอนรถจอดและดับเครื่อง</p>
+  </div>
+  <div class="card"><h2>ตั้งค่า Drag & Circuit</h2>
+    <label>Drag Target</label><select id="profile">
+      <option value="0">ALL (ถึงระยะเป้าหมาย)</option><option value="1">0–60 km/h</option><option value="2">0–80 km/h</option>
+      <option value="3">0–100 km/h</option><option value="4">201 m</option><option value="5">ระยะเป้าหมาย</option><option value="6">10 วินาที</option></select>
+    <label>ระยะเป้าหมาย (ม. 50–2000)</label><input id="dist" type="number" min="50" max="2000" step="1">
+    <label>Start Trigger</label><select id="delay"><option value="0">Push &amp; Go</option><option value="3">นับถอยหลัง 3 วิ</option><option value="5">นับถอยหลัง 5 วิ</option></select>
+    <label>Circuit mode</label><select id="circuit"><option value="0">Practice (Best/Last)</option><option value="1">Challenge (Target)</option></select>
+    <label>Lap target วินาที (Challenge)</label><input id="goal" type="number" min="10" max="7200" step="0.01">
+    <button onclick="K58.saveRace()">บันทึก Race Settings</button>
+  </div>
+</section>
+
+<!-- ======================= DTC ======================= -->
+<section class="tab" id="t-dtc">
+  <div class="card" id="ecuCard"><h2>📟 ตัวอ่านกล่อง ECU · ECU Reader</h2>
+    <div id="ecuModel" style="font-size:17px;font-weight:700">รอเชื่อมกล่อง · Waiting for ECU</div>
+    <div class="muted" id="ecuMeta" style="font-size:12px;margin:2px 0 8px">--</div>
+    <div id="ecuVals" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>
+    <details style="margin-top:8px"><summary>RAW ไบต์จากกล่อง (ใช้เทียบค่า)</summary><div class="raw" id="ecuRaw" style="font-size:11px">--</div>
+      <p class="note">ไบต์ที่เปลี่ยนตอนบิดคันเร่ง = TPS · ตอนเครื่องร้อนขึ้น = อุณหภูมิ — ถ้าค่าไหนไม่ตรง ส่งภาพนี้มาให้แก้</p></details>
+    <p class="note">อ่านอย่างเดียว ไม่เขียนอะไรลงกล่อง · กล่องที่ไม่ใช่ K58 จะล็อกการแฟลช BIN ไว้</p>
+  </div>
+  <button class="backRow" onclick="K58.tab('tools')">‹ เครื่องมือ</button>
+  <div class="card"><h2>ECU Diagnostics · DTC</h2>
+    <div id="dtcList" style="margin-bottom:8px"></div>
+    <div class="raw" id="dtcState" style="font-size:11px;opacity:.7">DTC: not read</div>
+    <p class="note">74 = โค้ดปัจจุบัน (Current) · 73 = โค้ดที่จำไว้ (Memory) · ถ้าไม่มีในตาราง จะแสดงเลขรหัสให้เทียบคู่มือ</p>
+    <button onclick="K58.act('dtc',{a:'read'})">READ PAGE (หน้าที่เลือก)</button>
+    <button onclick="K58.act('dtc',{a:'scan'})">SCAN ALL 11 PAGES (74 + 73)</button>
+    <button class="alt" onclick="K58.act('dtc',{a:'next'})">NEXT PAGE (1–11)</button>
+    <button class="alt" onclick="K58.download('dtc',{a:'report'})">📥 ดาวน์โหลด DTC RAW REPORT</button>
+  </div>
+  <div class="card" id="clearCard"><h2>🗑 ลบโค้ดเสีย (DTC)</h2>
+    <p class="note">1) จอดรถนิ่ง ปล่อยเดินเบา (หรือดับเครื่อง เปิดกุญแจ ON) &nbsp;2) กดปุ่มด้านล่าง — แอปจะอ่านโค้ดให้ก่อนแล้วลบให้อัตโนมัติ<br>ถ้ายังมีจุดเสียอยู่จริง โค้ดจะกลับมาอีก</p>
+    <p id="clearLock" class="err" style="display:none">🔒 เฟิร์มแวร์ในเกจยังล็อกการลบไว้ — อัปเฟิร์มแวร์ใหม่ก่อน</p>
+    <button class="bad" id="clearBtn" style="font-size:18px;padding:14px" onclick="K58.clearDtc()">🗑 ลบโค้ดเสียตอนนี้</button>
+    <div class="raw" id="clearRes" style="margin-top:8px">ยังไม่ได้ลบ</div>
+  </div>
+</section>
+
+<!-- ======================= SETTINGS ======================= -->
+<section class="tab" id="t-set">
+  <div class="card"><h2>📍 GPS จากโทรศัพท์</h2>
+    <label style="display:flex;align-items:center;gap:10px;font-size:1rem;margin:4px 0 8px">
+      <input id="pgpsOn" type="checkbox" style="width:26px;height:26px" onchange="K58.setPhoneGps(this.checked)">ส่ง GPS โทรศัพท์ไปให้เกจ</label>
+    <p class="muted">GPS โทรศัพท์: <b id="pgpsSt">--</b><br>ตอนนี้เกจใช้: <b id="gpsNow">--</b></p>
+    <label>เกจใช้ GPS จาก</label>
+    <select id="gpsSrc" onchange="K58.act('gpssrc',{mode:this.value})">
+      <option value="0">อัตโนมัติ (แนะนำ)</option>
+      <option value="1">โมดูล GPS บนเกจเท่านั้น</option>
+      <option value="2">GPS โทรศัพท์เท่านั้น</option></select>
+    <p class="muted">อัตโนมัติ = ใช้โมดูลบนเกจเมื่อจับดาวเทียมได้ ถ้าไม่มีโมดูลหรือไม่มีสัญญาณจะใช้โทรศัพท์แทน</p>
+    <p class="note">GPS โทรศัพท์ส่วนใหญ่ได้ 1 ครั้ง/วินาที (โมดูล 10 Hz ได้ 10 ครั้ง) — จับเวลา 0–100 / 402 ม. จะหยาบกว่า ใช้ดูความเร็ว เวลา และบันทึกเส้นทางได้ดี</p>
+    <p class="muted">ทำงานต่อแม้ปิดจอหรือใส่กระเป๋า (มีการแจ้งเตือนค้างไว้) · กด ตัดการเชื่อมต่อ ในแจ้งเตือนเพื่อหยุด</p>
+  </div>
+  <div class="card"><h2>โหมดหน้าจอ</h2><p class="muted" id="modeNow">--</p>
+    <div class="btns"><button class="alt" onclick="K58.act('theme',{mode:'day'})">☀️ กลางวัน</button>
+    <button class="alt" onclick="K58.act('theme',{mode:'night'})">🌙 กลางคืน</button>
+    <button class="alt" onclick="K58.act('theme',{mode:'auto'})">🛰 อัตโนมัติ GPS</button></div>
+  </div>
+  <div class="card"><h2>🎨 สีหน้าปัด</h2>
+    <input id="accent" type="color" value="#20c9eb">
+    <div class="row"><button onclick="K58.act('color',{action:'save',accent:$('accent').value})">บันทึกสี</button>
+    <button class="warn" onclick="K58.act('color',{action:'reset'})">คืนค่าสีเดิม</button></div>
+    <p class="muted">ต้องดับเครื่องก่อน</p>
+  </div>
+  <div class="card"><h2>🌐 ภาษาบนจอเกจ</h2>
+    <select id="lang"><option value="th">ไทย</option><option value="en">English</option></select>
+    <button onclick="K58.act('language',{language:$('lang').value})">บันทึกภาษา</button>
+  </div>
+  <div class="card"><h2>จอ LCD</h2>
+    <div class="row"><div><label>กลับสีจอ</label><select id="lcdInvert"><option value="1">เปิด ON</option><option value="0">ปิด OFF</option></select></div>
+    <div><label>สลับไบต์ RGB565</label><select id="lcdSwap"><option value="1">เปิด ON</option><option value="0">ปิด OFF</option></select></div></div>
+    <div class="row"><div><label>ไฟจอกลางวัน %</label><input id="lcdDay" type="number" min="10" max="100"></div>
+    <div><label>ไฟจอกลางคืน %</label><input id="lcdNight" type="number" min="10" max="100"></div></div>
+    <div class="btns" style="margin-top:8px"><button class="alt" onclick="K58.lcd('preview')">ทดลอง</button>
+    <button onclick="K58.lcd('save')">บันทึก</button><button class="warn" onclick="K58.lcd('reset')">ค่าเริ่มต้น</button></div>
+  </div>
+  <div class="card"><h2>การตั้งค่าเกจ (NVS)</h2>
+    <div class="row"><div><label>Table 17 ms (60–1000)</label><input id="t17" type="number" min="60" max="1000" step="5"></div>
+    <div><label>Table 20 ms (50–3000)</label><input id="t20" type="number" min="50" max="3000" step="25"></div></div>
+    <div class="row"><div><label>วาดจอทุก ms (40–250)</label><input id="screen" type="number" min="40" max="250" step="5"></div>
+    <div><label>Telemetry ms (20–500)</label><input id="sensor" type="number" min="20" max="500"></div></div>
+    <div class="row"><div><label>ความสว่างจอ</label><select id="bright"><option value="0">20%</option><option value="1">60%</option><option value="2">100%</option></select></div>
+    <div><label>หมุนจอ</label><select id="rotate"><option value="1">Rotation 1</option><option value="3">Rotation 3 (180°)</option></select></div></div>
+    <details><summary>สูตร O2/AFR จาก ADX (ขั้นสูง)</summary>
+      <div class="row"><div><label>O2 factor</label><input id="o2factor" type="number" step="any"></div>
+      <div><label>Fuel trim factor</label><input id="trimfactor" type="number" step="any"></div>
+      <div><label>AFR intercept</label><input id="afrbase" type="number" step="any"></div>
+      <div><label>AFR coefficient</label><input id="afrslope" type="number" step="any"></div></div>
+    </details>
+    <button onclick="K58.saveSettings()">บันทึกลง ESP32</button>
+    <button class="warn" onclick="K58.confirmAct('คืนค่าเริ่มต้นทั้งหมด?','resetsettings',{})">คืนค่าเริ่มต้น</button>
+  </div>
+  <div class="card"><button class="alt" style="margin:0" onclick="K58.tab('log')">📟 เปิด Serial Monitor (Log จากเกจ)</button></div>
+  <div class="card"><h2>สอบเทียบจอสัมผัส</h2><p class="muted" id="touchSt">--</p>
+    <div class="row"><button onclick="K58.act('cal',{a:'start'})">เริ่มสอบเทียบ 5 จุด</button>
+    <button class="warn" onclick="K58.act('cal',{a:'cancel'})">ยกเลิก</button></div>
+  </div>
+  <div class="card"><h2>📶 Wi-Fi (OTA / แฟลช ECU / แก้แมพ)</h2>
+    <p class="muted">สำหรับหน้าเว็บเดิม (INIT STORAGE ที่ /ecu-lab, แก้แมพ ฯลฯ) · หน่วยความจำบอร์ดไม่พอเปิดบลูทูธกับ Wi-Fi พร้อมกัน: <b>เปิด Wi-Fi แล้วบลูทูธจะหลุด</b> และกลับมาเองหลังปิด Wi-Fi (หรือ Wi-Fi ปิดเองเมื่อไม่มีคนต่อ 3 นาที) แล้วกดเชื่อมต่อในแอปอีกครั้ง</p>
+    <p>สถานะ: <b id="wifiSt">--</b> · SSID <b id="ssid">K58_GAUGE_OTA</b> · รหัส 12345678 · เว็บ user q / pass q</p>
+    <div class="row"><button onclick="K58.act('wifi',{on:1})">เปิด Wi-Fi</button><button class="warn" onclick="K58.act('wifi',{on:0})">ปิด Wi-Fi</button></div>
+    <div class="row"><button class="alt" onclick="AndroidBle.openWifiSettings()">ตั้งค่า Wi-Fi โทรศัพท์</button>
+    <button class="alt" onclick="AndroidBle.openUrl('http://192.168.4.1/')">เปิดหน้าเว็บเกจ</button></div>
+  </div>
+</section>
+
+
+<!-- ======================= FLASH ======================= -->
+<section class="tab" id="t-flash">
+  <button class="backRow" onclick="K58.tab('tools')">‹ เครื่องมือ</button>
+  <div class="card"><h2>🗺 แก้แมพในไฟล์ BIN</h2>
+    <p class="sub">เหมือนหน้าเว็บ /ecu-map: แก้ตาราง กราฟ 3D ตาราง History และดูค่าสดจากเกจทางบลูทูธ (เคอร์เซอร์วิ่งตามรอบ/คันเร่ง) · แก้ไฟล์ในโทรศัพท์เท่านั้น ไม่เขียน ECU</p>
+    <button onclick="K58.mapOpen()">เปิดตัวแก้แมพ</button>
+  </div>
+  <div class="card" style="display:none"><h2>🔌 สาย USB-OTG</h2>
+    <p class="muted" id="usbSt">กดตรวจหลังเสียบสาย</p>
+    <button class="alt" onclick="K58.usbCheck()">ตรวจสาย USB</button>
+  </div>
+
+  <div class="card"><h2>① อัปเดตเฟิร์มแวร์เกจทางบลูทูธ</h2>
+    <p class="sub">ส่งไฟล์เฟิร์มแวร์เกจ (.ino.bin) เข้าเกจทางบลูทูธ ไม่ต้องใช้สาย · ไม่ใช่ไฟล์ ECU</p>
+    <button class="alt" onclick="AndroidBle.pickFile('esp')">เลือกไฟล์ .bin</button>
+    <p class="muted" id="espFile">ยังไม่ได้เลือก · ใช้ .ino.bin (Sketch → Export Compiled Binary) หรือ .merged.bin</p>
+    <div class="chk" style="display:none">
+      <label><input type="checkbox" id="espOta" checked>ล้าง otadata (ให้บอร์ดบูตโปรแกรมใหม่แน่นอน — แนะนำสำหรับ .ino.bin)</label>
+      <label><input type="checkbox" id="espFast" checked>ความเร็วสูง 460800 (ถ้าล้มเหลวให้ปิดแล้วลองใหม่)</label>
+    </div>
+    <button class="hold" id="espGo" data-ms="1500" disabled style="display:none">กดค้าง 1.5 วิ เพื่ออัปโหลด<i></i></button>
+    <div style="border-top:1px solid #fff2;margin:12px 0 6px;padding-top:10px"><b>📶 ส่งทางบลูทูธ (ไม่ต้องใช้สาย)</b>
+      <p class="sub">ใช้ไฟล์ .ino.bin · ดับเครื่องก่อน · ใช้เวลาประมาณ 1–3 นาที ห้ามปิดแอประหว่างส่ง · ถ้าส่งไม่ครบ เกจใช้เฟิร์มแวร์เดิมต่อ ไม่พัง</p>
+      <button id="fwGo" onclick="K58.fwOta()">📶 อัปเดตเฟิร์มแวร์ทางบลูทูธ</button>
+      <div class="bar"><i id="fwBar"></i></div><div class="muted" id="fwSt">เลือกไฟล์ .ino.bin ด้านบนก่อน</div></div>
+    <div class="bar"><i id="espBar"></i></div><div class="raw flog" id="espLog"></div>
+  </div>
+
+  <div class="card"><h2>ไฟล์ ECU BIN (ใช้กับ ② และ ③)</h2>
+    <button class="alt" onclick="AndroidBle.pickFile('ecu')">เลือกไฟล์ ECU .bin (64 KB)</button>
+    <p class="muted" id="ecuFile">ยังไม่ได้เลือก</p>
+  </div>
+
+  <div class="card danger"><h2>② แฟลช ECU ผ่านเกจ (ไร้สาย)</h2>
+    <p class="sub">โทรศัพท์ส่ง BIN ให้เกจทางบลูทูธ แล้วเกจแฟลชเองผ่านสาย K-Line ของเกจ — ถ้าบลูทูธหลุดระหว่างแฟลช เกจยังทำต่อจนจบ</p>
+    <button onclick="K58.binUpload()" id="binUpBtn">ส่ง BIN เข้าเกจ</button>
+    <div class="bar"><i id="binBar"></i></div>
+    <p class="muted" id="gaugeBin">ไฟล์ในเกจ: --</p>
+    <label class="muted" style="display:block;margin:8px 0 2px">ความเร็วแฟลช</label>
+    <select id="gfFast" onchange="localStorage.setItem('k58.fast',this.value)" style="width:100%;padding:10px;border-radius:10px;font-size:15px">
+      <option value="0">ปกติ 10400 · ราว 1 นาทีครึ่ง · ใช้ได้ทุกกล่อง</option>
+      <option value="62500">เร็ว 62500 · ราว 25 วิ · ต้องติดตั้ง Boot Fast แล้ว</option>
+      <option value="125000">เร็วมาก 125000 · ราว 20 วิ · ทดลอง</option>
+      <option value="200000">เร็วสุด 200000 · ราว 18 วิ · ทดลอง</option>
+    </select>
+    <p class="muted" style="margin:4px 0 8px">เกจอ่านโซน boot ก่อนลบ (อ่านอย่างเดียว): กล่องที่ยังไม่มี Boot Fast จะแฟลชแบบปกติให้เอง · กล่องที่มี Boot Fast จะไม่เขียนทับโซน boot · ครั้งแรกให้ลอง 62500 ก่อน</p>
+    <div class="raw" id="gfState">สถานะ: --</div>
+    <div class="bar"><i id="gfBar"></i></div>
+    <div class="chk">
+      <label><input type="checkbox" class="gfc" id="gfSpare">ต่อ ECU สำรองอยู่จริง และสาย K-Line ไม่ร่วมกับ ECU ตัวอื่น</label>
+      <label><input type="checkbox" class="gfc" id="gfBackup">มีไฟล์ ROM ต้นฉบับสำรองไว้ที่อื่นแล้ว</label>
+      <label><input type="checkbox" class="gfc" id="gfPower">แบตเตอรี่รถไม่ต่ำกว่า 12 V</label>
+      <label><input type="checkbox" class="gfc" id="gfBus">ถอดสาย FTDI / Pon Remap ออกจากสาย K-Line แล้ว</label>
+      <label id="gfExpRow" style="display:none"><input type="checkbox" id="gfExp">ไฟล์นี้ไม่ใช่ K58-T81 422 บล็อก ยังไม่เคยมีใครแฟลชรุ่นนี้ด้วยบอร์ดนี้ ฉันใช้ ECU สำรอง และมี PC + Pon Remap พร้อมกู้</label>
+    </div>
+    <button class="hold warn" id="gfArmBtn" data-ms="3000">1 · กดค้าง 3 วินาทีเพื่อปลดล็อก (แทนการกดจอเกจ)<i></i></button>
+    <button class="bad" id="gfGo" onclick="K58.gfStart()" disabled>2 · เริ่มแฟลช</button>
+    <button class="alt" onclick="K58.act('ecuflash',{a:'stop'})">หยุด (หลังเริ่มเขียนแล้ว ECU อาจเสียหาย)</button>
+  </div>
+
+  <div class="card danger" style="display:none"><h2>③ แฟลช ECU ด้วยสาย FTDI จากโทรศัพท์</h2>
+    <p class="sub">โทรศัพท์ → OTG → สาย KKL/FTDI (แบบ Pon Remap) → ขา K-Line ของ ECU · โทรศัพท์คุมจังหวะเอง ห้ามถอดสาย ห้ามล็อกจอแล้วปิดแอป</p>
+    <button class="alt" onclick="K58.ecuInfo()">อ่าน ID / ตัวนับ (อ่านอย่างเดียว ไม่เขียน)</button>
+    <div class="raw" id="ffInfo">--</div>
+    <div class="chk">
+      <label><input type="checkbox" class="ffc" id="ffSpare">ต่อ ECU สำรองอยู่จริง</label>
+      <label><input type="checkbox" class="ffc" id="ffBackup">มีไฟล์ ROM ต้นฉบับสำรองไว้แล้ว</label>
+      <label><input type="checkbox" class="ffc" id="ffPower">แบตเตอรี่รถไม่ต่ำกว่า 12 V และโทรศัพท์แบตเกิน 30%</label>
+      <label><input type="checkbox" class="ffc" id="ffBus">ถอดเกจ K58 ออกจากสาย K-Line แล้ว (มีตัวส่งบนสายได้ตัวเดียว)</label>
+      <label id="ffExpRow" style="display:none"><input type="checkbox" id="ffExp">ไฟล์/ECU นี้ไม่ใช่ K58-T81 ยังไม่เคยทดสอบ ฉันยอมรับความเสี่ยงและมี PC + Pon Remap พร้อมกู้</label>
+    </div>
+    <button class="hold bad" id="ffGo" data-ms="3000" disabled>กดค้าง 3 วิ เพื่อเริ่มแฟลช ECU<i></i></button>
+    <button class="alt" onclick="K58.flashStop()">หยุด (หลังเริ่มเขียนแล้ว ECU อาจเสียหาย)</button>
+    <div class="bar"><i id="ffBar"></i></div>
+    <div class="raw" id="ffState">--</div>
+  </div>
+  <p class="note">ไม่มีระบบกู้คืน และไม่มีการอ่าน ROM กลับมาตรวจ · พิสูจน์บน ECU จริงแล้วเฉพาะ 38770-K58-T81 · ใช้เวลาราว 1 นาทีครึ่ง</p>
+</section>
+
+<!-- ======================= LOG ======================= -->
+<section class="tab" id="t-log">
+  <button class="backRow" onclick="K58.tab('tools')">‹ เครื่องมือ</button>
+  <div class="card"><h2>📟 Serial Monitor</h2>
+    <div class="row"><button class="alt" id="logPause" onclick="K58.logPause()">หยุดชั่วคราว</button>
+    <button class="alt" onclick="K58.logSave()">บันทึกเป็นไฟล์</button></div>
+    <div class="raw" id="log"></div>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button data-t="dash" onclick="K58.tab('dash')"><span>⏱</span>หน้าหลัก</button>
+  <button data-t="race" onclick="K58.tab('race')"><span>🏁</span>แข่ง</button>
+  <button data-t="tools" onclick="K58.tab('tools')" class="on"><span>🧰</span>เครื่องมือ</button>
+  <button data-t="set" onclick="K58.tab('set')"><span>⚙️</span>ตั้งค่า</button>
+</nav>
+
+<!-- ======================= LANDSCAPE GAUGE ======================= -->
+<div id="gz"><svg id="gSvg" viewBox="0 0 1600 740" preserveAspectRatio="xMidYMid meet"></svg></div>
+<!-- ======================= TOP SPEED ======================= -->
+<div id="tz"><div class="wrap">
+  <h1>TOP SPEED<small>K58 GPS SPEED METER</small></h1>
+  <div class="tcol">
+    <button class="tbtn" onclick="K58.topClose()">กลับ</button>
+    <div class="tbox"><div class="th">RPM <input type="checkbox" id="tShowRpm" checked></div><div class="tv" id="tRpm">--</div></div>
+    <div class="tbox"><div class="th">DATE</div><div class="tv s" id="tDate">--</div></div>
+  </div>
+  <div class="tmid">
+    <div class="meta" id="tMeta"></div>
+    <input class="name" id="tName" placeholder="ชื่อผู้ขับ" maxlength="24">
+    <div class="tbig" id="tSpeed">0</div>
+    <div class="unit">km/h</div>
+    <button class="ic" style="left:2vw" onclick="K58.topShare(true)" aria-label="บันทึกรูป"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><rect x="6" y="14" width="36" height="26" rx="4"/><path d="M17 14l3-5h8l3 5"/><circle cx="24" cy="27" r="7"/></svg></button>
+    <button class="ic" style="right:2vw" onclick="K58.topShare(false)" aria-label="แชร์"><svg viewBox="0 0 48 48" fill="currentColor"><circle cx="36" cy="10" r="6"/><circle cx="12" cy="24" r="6"/><circle cx="36" cy="38" r="6"/><path d="M14 22l20-11 2 3-20 11zM14 26l20 11 2-3-20-11z"/></svg></button>
+  </div>
+  <div class="tcol">
+    <button class="tbtn dk" onclick="K58.topClear()">ลบข้อมูล</button>
+    <div class="tbox dk"><div class="th">AFR <input type="checkbox" id="tShowAfr" checked></div><div class="tv" id="tAfr">--</div></div>
+    <div class="tbox dk"><div class="th">TIME</div><div class="tv s" id="tTime">--</div></div>
+  </div>
+</div><div id="tHist"></div></div>
+<div id="sm" style="position:fixed;inset:0;z-index:36;display:none;background:#000;flex-direction:row;align-items:stretch">
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;min-width:0;position:relative">
+    <canvas id="smC" width="160" height="120" style="width:min(100%, calc(100vh * 4 / 3));height:auto;aspect-ratio:4/3;background:#111;touch-action:none;border-radius:6px"></canvas>
+    <div id="smDot" style="position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid #ffb020;pointer-events:none;display:none"></div>
+  </div>
+  <div style="width:118px;display:flex;flex-direction:column;gap:8px;padding:8px;background:#0e1626">
+    <button class="alt" style="margin:0" onclick="K58.smClose()">← ปิด</button>
+    <button class="alt" style="margin:0" onclick="K58.smKey(76)">◀ ย้อนกลับ</button>
+    <button class="alt" style="margin:0" onclick="K58.smKey(104)">☰ เมนู</button>
+    <button class="alt" style="margin:0" onclick="K58.smKey(100)">⌂ หน้าหลัก</button>
+    <button class="alt" style="margin:0" id="smHi" onclick="K58.smHiRes()">ภาพ: ชัด</button>
+    <button class="alt" style="margin:0" id="smRun" onclick="K58.smPause()">⏸ หยุดภาพ</button>
+    <div class="muted" id="smInfo" style="font-size:.78rem;line-height:1.3">กำลังเชื่อม…</div>
+  </div>
 </div>
-<div class="row"><button id="start" disabled>เริ่มทดสอบ</button><button id="stop" class="alt" disabled>หยุด</button></div>
-<p class="status" id="hint" role="status">ยังไม่มีผลจาก ESP32</p>
-<p class="sub">PASS เมื่อครบ 1,000 รอบ โดย TX/RX/ตรง 96,000 ไบต์ และผ่านทุกรอบ การหยุดกลางรอบไม่นับรอบที่ยังไม่เสร็จ ไบต์เกินทำให้รอบ FAIL แม้ไบต์ตรง 100% ไม่ใช่การวัด BER หรือการรับรองว่า ECU รองรับ</p></section>
-<section class="card"><h2>เลือกและตรวจ BIN</h2><p class="sub">อ่านเฉพาะในเบราว์เซอร์ ไม่ส่งไฟล์ผ่าน BLE และไม่เขียน ECU</p>
-<label for="bin">เลือกไฟล์ .bin</label><input type="file" id="bin" accept=".bin,application/octet-stream">
-<div class="metrics"><div class="metric"><small>ขนาด</small><strong id="size">—</strong></div><div class="metric"><small>Sum8</small><strong id="sum">—</strong></div><div class="metric wide"><small>SHA-256</small><code id="hash">—</code></div></div>
-<p id="binmsg" class="status" role="status">ยังไม่มีไฟล์ · ไม่ใช่การรับรอง checksum ของ ECU</p><button id="clear" class="alt">ล้างไฟล์</button></section>
-<footer>K58 V8.1 · FIXED 62,500 bps · ไม่มีคำสั่งแฟลช ลบ หรืออัปโหลด BIN</footer>
-</main><script>
-'use strict';
-const $=id=>document.getElementById(id);
-const TOTAL=1000,N=96,service='6e400001-b5a3-f393-e0a9-e50e24dcca9e',uuid=n=>'6c5d08'+n+'-5728-42d6-9e70-506f4e6b0001';
-const labels=['LOCKED','ARMED','RUNNING','DONE','ABORTED'];const fmt=n=>n.toLocaleString('en-US');
-let device=null,control=null,status=null,state=-1,gen=0,timer=null,busy=false,reading=false,connecting=false;
-function actions(){const active=!!control&&!!device?.gatt?.connected;$('connect').disabled=connecting||active;$('disconnect').disabled=!device&&!connecting;$('start').disabled=!active||state!==1||busy||reading;$('stop').disabled=!active||(state!==1&&state!==2)||busy||reading;}
-function display(s){
- const r=s?.rounds??0;$('runstate').textContent=s?labels[s.state]:'LOCKED';$('progress').textContent=fmt(r)+' / 1,000 ('+(r/10).toFixed(1)+'%)';$('bar').value=r;
- const fields={tx:s?.sent,rx:s?.received,matched:s?.matched,unmatched:s?r*N-s.matched:undefined,passed:s?.passes,failed:s?r-s.passes:undefined};
- for(const [id,v] of Object.entries(fields))$(id).textContent=v===undefined?'—':fmt(v);
- $('accuracy').textContent=r?(100*s.matched/(r*N)).toFixed(3)+'%':'—';
- $('result').textContent=s?.state===3?(s.passes===TOTAL&&s.sent===N*TOTAL&&s.received===N*TOTAL&&s.matched===N*TOTAL?'PASS':'FAIL'):s?.state===4?'INCOMPLETE':'—';
-}
-function reset(msg){++gen;clearTimeout(timer);timer=null;const old=device;device=null;control=null;status=null;state=-1;connecting=false;busy=false;reading=false;if(old?.gatt?.connected)old.gatt.disconnect();$('message').textContent=msg;$('conn').textContent='ยังไม่เชื่อมต่อ';$('tag').classList.remove('on');$('hint').textContent='ยังไม่มีผลจาก ESP32';display(null);actions();}
-function parseStatus(v){
- if(v.byteLength!==20||v.getUint8(0)!==8||v.getUint8(1)>4)throw Error('ไม่ใช่เฟิร์มแวร์ V8');
- const s={state:v.getUint8(1),rounds:v.getUint16(2,true),sent:v.getUint32(4,true),received:v.getUint32(8,true),matched:v.getUint32(12,true),passes:v.getUint16(16,true),run:v.getUint16(18,true)};
- const expected=s.rounds*N;
- if(s.rounds>TOTAL||s.passes>s.rounds||s.sent>expected||s.received>s.rounds*65535||s.matched>Math.min(s.sent,s.received)||s.matched<s.passes*N||(!s.rounds&&(s.sent||s.received||s.matched||s.passes))||(s.state===3&&s.rounds!==TOTAL)||((s.state===0||s.state===1)&&s.rounds!==0)||(s.state>=2&&!s.run))throw Error('ตัวนับไม่สอดคล้อง');
- if(s.passes===s.rounds&&(s.sent!==expected||s.received!==expected||s.matched!==expected))throw Error('จำนวนรอบผ่านไม่สอดคล้อง');
- return s;
-}
-async function poll(g){if(g!==gen||!status)return;if(busy){timer=setTimeout(()=>poll(g),150);return;}reading=true;actions();try{const s=parseStatus(await status.readValue());if(g!==gen)return;state=s.state;display(s);$('hint').textContent=['พิมพ์ ARM KLINE ใน USB Serial Monitor','พร้อมเริ่มภายใน 60 วินาที','กำลังทดสอบ · รอประมาณ 3–4 นาที','ผล echo เฉพาะวงจรทดสอบ ไม่รับรอง ECU','หยุดแล้ว — ผลไม่ครบการทดสอบ'][state];timer=setTimeout(()=>poll(g),500);}catch(e){if(g===gen)reset('อ่าน BLE ไม่สำเร็จ: '+e.message);}finally{if(g===gen){reading=false;actions();}}}
-async function connect(){if(connecting||device?.gatt?.connected)return;if(!navigator.bluetooth){reset('เปิดผ่าน Bluefy / Chrome ที่รองรับ Web Bluetooth บน HTTPS');return;}const g=++gen;connecting=true;actions();$('message').textContent='เลือก K58_GAUGE ที่ลง V8';try{const d=await navigator.bluetooth.requestDevice({filters:[{services:[service]},{name:'K58_GAUGE'}],optionalServices:[service]});if(g!==gen)return;device=d;d.addEventListener('gattserverdisconnected',()=>{if(g===gen)reset('Bluetooth หลุด — เชื่อมใหม่และ ARM KLINE ใหม่');},{once:true});const server=await d.gatt.connect();if(g!==gen){d.gatt.disconnect();return;}const svc=await server.getPrimaryService(service);const st=await svc.getCharacteristic(uuid('02'));const c=await svc.getCharacteristic(uuid('01'));parseStatus(await st.readValue());if(g!==gen)return;status=st;control=c;connecting=false;$('conn').textContent='K58_GAUGE';$('tag').classList.add('on');$('message').textContent='เชื่อม V8 แล้ว · พิมพ์ ARM KLINE ทาง USB';actions();poll(g);}catch(e){if(g===gen)reset('เชื่อมไม่สำเร็จ — ตรวจว่าเป็น V8: '+e.message);}}
-async function send(op){if(!control||busy||reading||!device?.gatt?.connected||(op===1&&state!==1)||(op===2&&state!==1&&state!==2))return;const g=gen;busy=true;actions();try{const b=Uint8Array.of(op);if(control.writeValueWithResponse)await control.writeValueWithResponse(b);else await control.writeValue(b);if(g===gen){state=-1;$('hint').textContent='ส่งคำขอแล้ว — รอสถานะจริงจาก ESP32';}}catch(e){if(g===gen)reset('ส่ง BLE ไม่สำเร็จ: '+e.message);}finally{if(g===gen){busy=false;actions();}}}
-$('connect').addEventListener('click',connect);$('disconnect').addEventListener('click',()=>reset('ตัดการเชื่อมต่อแล้ว'));$('start').addEventListener('click',()=>send(1));$('stop').addEventListener('click',()=>send(2));display(null);actions();
-let fileGen=0;function clearBin(){++fileGen;$('bin').value='';for(const id of ['size','sum','hash'])$(id).textContent='—';$('binmsg').textContent='ยังไม่มีไฟล์ · ไม่ใช่การรับรอง checksum ของ ECU';}
-$('clear').addEventListener('click',clearBin);
-$('bin').addEventListener('change',async()=>{const g=++fileGen,f=$('bin').files[0];for(const id of ['size','sum','hash'])$(id).textContent='—';if(!f){clearBin();return;}$('size').textContent=fmt(f.size)+' B';if(f.size!==49152&&f.size!==65536){$('binmsg').textContent='ขนาดไม่ตรง 48 หรือ 64 KiB — ไม่อ่านเนื้อหา';return;}try{const ab=await f.arrayBuffer();if(g!==fileGen)return;const bytes=new Uint8Array(ab);let sum=0;for(const b of bytes)sum=(sum+b)&255;$('sum').textContent='0x'+sum.toString(16).padStart(2,'0').toUpperCase();$('binmsg').textContent='ขนาดตรงตามเกณฑ์ · ไม่ยืนยันรุ่น ECU หรือ checksum เฉพาะรุ่น';if(globalThis.crypto?.subtle){const hash=await crypto.subtle.digest('SHA-256',ab);if(g!==fileGen)return;$('hash').textContent=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('');}else $('hash').textContent='ต้องใช้ HTTPS';}catch(e){if(g===fileGen)$('binmsg').textContent='ตรวจไฟล์ไม่สำเร็จ: '+e.message;}});
-</script></body></html>
+<div id="vd" role="dialog" aria-label="รายละเอียดค่า">
+  <div style="display:flex;align-items:center;gap:10px"><button class="alt" style="width:auto;margin:0;padding:8px 14px" onclick="K58.vdClose()">← กลับ</button><h2 id="vdName" style="margin:0;font-size:1.15rem"></h2></div>
+  <div><span class="val" id="vdVal">--</span> <span class="muted" id="vdUnit"></span></div>
+  <canvas id="vdG" width="600" height="260"></canvas>
+  <div class="stat3"><div><small>ต่ำสุด</small><b id="vdMin">--</b></div><div><small>เฉลี่ย</small><b id="vdAvg">--</b></div><div><small>สูงสุด</small><b id="vdMax">--</b></div></div>
+  <p class="muted" id="vdNote" style="margin:0"></p>
+</div>
+<div id="rc" style="position:fixed;inset:0;z-index:35;display:none;background:var(--bg);overflow:auto;padding-bottom:30px">
+  <header><button class="alt" style="width:auto;margin:0;padding:8px 14px" onclick="K58.rcClose()">← ปิด</button><h1>รีโมตจอเกจ</h1><span id="rcPage" class="muted"></span></header>
+  <main id="rcBody"></main>
+</div>
+<div id="mz" style="position:fixed;inset:0;z-index:40;display:none;background:#0e1626;flex-direction:column">
+  <div style="display:flex;align-items:center;gap:10px;padding:6px 10px;background:#08061a;border-bottom:1px solid #2a2350">
+    <button class="alt" style="width:auto;margin:0;padding:8px 14px" onclick="K58.mapClose()">← ปิด</button>
+    <b style="flex:1">แก้แมพ BIN</b><span class="dot" id="mzDot"></span></div>
+  <iframe id="mzF" style="flex:1;border:0;width:100%" title="map editor"></iframe>
+</div>
+<div id="toast"></div>
+
+<script>
+// K58 Gauge — web version for iPhone (Bluefy) / any browser with Web Bluetooth.
+// Implements the same window.AndroidBle bridge that the Android app's Kotlin side provides,
+// so index.html runs unchanged. Missing on the web: USB-OTG flashing, background running.
+(function () {
+  'use strict';
+  const SVC = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+  const RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';   // phone writes
+  const TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';   // gauge notifies
+  const FWB = '6e400004-b5a3-f393-e0a9-e50e24dcca9e';  // gauge firmware: raw packets (newer firmware only)
+  const CHUNK = 100;                                    // write size that fits any iOS MTU (the gauge rejoins lines at \n)
+  const enc = new TextEncoder();
+  const ls = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+  };
+  const K = () => window.K58;
+  function emit(type, o) { const e = Object.assign({ type }, o || {}); setTimeout(() => { try { K().onEvent(JSON.stringify(e)); } catch (x) { } }, 0); }
+  function state(s, detail) { emit('state', { state: s, detail: detail === undefined ? '' : String(detail) }); }
+
+  // ---------------- BLE ----------------
+  const devices = new Map();          // id -> BluetoothDevice
+  let fwChar = null;
+  let dev = null, rxChar = null, ready = false, wantLink = false, retries = 0, retryTimer = 0;
+  let wq = Promise.resolve(), dec = new TextDecoder(), buf = '';
+  let live = {}, fastAt = 0, lastFeed = 0, lastSpd = null;
+
+  function bleSupported() { return !!(navigator.bluetooth && navigator.bluetooth.requestDevice); }
+
+  async function pick() {
+    const d = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [SVC] }, { namePrefix: 'K58' }],
+      optionalServices: [SVC]
+    });
+    devices.set(d.id, d);
+    ls.set('k58.web.name.' + d.id, d.name || 'K58');
+    return d;
+  }
+
+  function onNotify(ev) {
+    const v = ev.target.value;
+    buf += dec.decode(new Uint8Array(v.buffer, v.byteOffset, v.byteLength), { stream: true });
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).replace(/\r$/, ''); buf = buf.slice(i + 1);
+      if (!line) continue;
+      if (line.startsWith('{"ev":"status"')) { try { const m = JSON.parse(line); live = m.data || {}; Gps.onStatus(live); if (Date.now() - fastAt > 600) Top.onStatus(live); } catch (e) { } }
+      else if (line.startsWith('{"ev":"f"')) { try {
+        const a = JSON.parse(line).d, now = Date.now(); fastAt = now; Gps.onStatus(live);
+        Object.assign(live, { rpm: a[0], tps: a[1], engine: a[2], battery: a[3], injector: a[4], ignition: a[5], gpsSpeedKmh: a[6], gpsFix: !!a[7], afrAdx: a[8] });
+        if (a[6] !== lastSpd || now - lastFeed >= 250) { lastSpd = a[6]; lastFeed = now; Top.onStatus(live); }   // one sample per GPS update
+      } catch (e) { } }
+      try { K().onLine(line); } catch (e) { console.error(e); }
+    }
+    if (buf.length > 20000) buf = '';
+  }
+
+  function onGone() {
+    ready = false; rxChar = null; Gps.linked(false);
+    if (!wantLink) { state('idle'); return; }
+    if (retries >= 30) { wantLink = false; state('error', 'เชื่อมต่อใหม่ไม่สำเร็จ — กดเชื่อมต่ออีกครั้ง'); return; }
+    retries++;
+    state('reconnecting', 'สัญญาณหลุด กำลังต่อใหม่ (' + retries + ')…');
+    clearTimeout(retryTimer); retryTimer = setTimeout(() => link(dev), Math.min(1000 * retries, 5000));
+  }
+
+  async function link(d) {
+    if (!d) return;
+    dev = d; wantLink = true; buf = ''; dec = new TextDecoder();
+    state('connecting');
+    try {
+      d.removeEventListener('gattserverdisconnected', onGone);
+      d.addEventListener('gattserverdisconnected', onGone);
+      const g = await d.gatt.connect();
+      const s = await g.getPrimaryService(SVC);
+      const tx = await s.getCharacteristic(TX);
+      rxChar = await s.getCharacteristic(RX);
+      try { fwChar = await s.getCharacteristic(FWB); } catch (_) { fwChar = null; }
+      tx.removeEventListener('characteristicvaluechanged', onNotify);
+      tx.addEventListener('characteristicvaluechanged', onNotify);
+      await tx.startNotifications();
+      ready = true; retries = 0; wq = Promise.resolve();
+      state('connected', 185);   // the gauge also caps notifications to the real MTU
+      Gps.linked(true);
+    } catch (e) {
+      ready = false;
+      if (wantLink && retries < 30) { onGone(); return; }
+      state('error', 'เชื่อมต่อไม่สำเร็จ: ' + (e && e.message || e));
+    }
+  }
+
+  function writeLine(text) {
+    if (!ready || !rxChar) return;
+    const bytes = enc.encode(text.endsWith('\n') ? text : text + '\n');
+    const c = rxChar;
+    if (window.k58OtaBusy && text.charAt(0) === '$') return;   // no phone-GPS lines during a firmware update
+    const fast = / fw a=data&/.test(text) && c.writeValueWithoutResponse && !window.k58FwSafe;
+    const big = / fw a=data&/.test(text);
+    wq = wq.then(async () => {
+      const step = big ? 180 : CHUNK;           // iOS MTU 185 -> 182 bytes per packet
+      for (let o = 0; o < bytes.length; o += step) {
+        const part = bytes.slice(o, o + step);
+        for (let tries = 0; ; tries++) {          // a failed packet is retried, never skipped (a gap breaks the whole line)
+          try {
+            if (fast && tries === 0) await c.writeValueWithoutResponse(part);
+            else if (c.writeValueWithResponse) await c.writeValueWithResponse(part); else await c.writeValue(part);
+            break;
+          } catch (e) {
+            if (tries >= 2 || !ready) throw e;
+            await new Promise(r => setTimeout(r, 40));
+          }
+        }
+      }
+    }).catch(e => { console.warn('write', e); });
+  }
+
+  // ---------------- phone GPS → NMEA lines for the gauge ----------------
+  const Gps = (function () {
+    let enabled = ls.get('k58.web.gps', '1') === '1', watch = null, isLinked = false, authed = false, lastFix = 0, st = '--';
+    const p2 = n => String(n).padStart(2, '0');
+    function sum(body) { let c = 0; for (let i = 0; i < body.length; i++) c ^= body.charCodeAt(i); return '$' + body + '*' + c.toString(16).toUpperCase().padStart(2, '0'); }
+    function ll(v, w, pos, neg) { const a = Math.abs(v), d = Math.floor(a), m = (a - d) * 60; return String(d).padStart(w, '0') + m.toFixed(4).padStart(7, '0') + ',' + (v >= 0 ? pos : neg); }
+    function nmea(p) {
+      const t = new Date(p.timestamp || Date.now());
+      const hms = p2(t.getUTCHours()) + p2(t.getUTCMinutes()) + p2(t.getUTCSeconds()) + '.' + p2(Math.floor(t.getUTCMilliseconds() / 10));
+      const date = p2(t.getUTCDate()) + p2(t.getUTCMonth() + 1) + p2(t.getUTCFullYear() % 100);
+      const c = p.coords, lat = ll(c.latitude, 2, 'N', 'S'), lon = ll(c.longitude, 3, 'E', 'W');
+      const kn = (c.speed != null && c.speed >= 0 ? c.speed * 1.943844 : 0).toFixed(2);
+      const crs = c.heading != null && !isNaN(c.heading) ? c.heading.toFixed(1) : '';
+      const hdop = c.accuracy ? Math.min(50, Math.max(0.5, c.accuracy / 5)).toFixed(1) : '1.0';
+      const alt = c.altitude != null ? c.altitude.toFixed(1) : '';
+      return [sum('GPRMC,' + hms + ',A,' + lat + ',' + lon + ',' + kn + ',' + crs + ',' + date + ',,,A'),
+              sum('GPGGA,' + hms + ',' + lat + ',' + lon + ',1,04,' + hdop + ',' + alt + ',M,0.0,M,,')];
+    }
+    function report(s) { st = s; emit('phoneGps', { state: s, enabled }); }
+    function sync() {
+      const want = enabled && isLinked && authed && navigator.geolocation;
+      if (want && watch === null) {
+        report('กำลังหาตำแหน่ง…');
+        watch = navigator.geolocation.watchPosition(p => {
+          lastFix = Date.now();
+          if (isLinked && authed) nmea(p).forEach(writeLine);
+          report('FIX ±' + Math.round(p.coords.accuracy || 0) + ' ม.' + (p.coords.speed != null ? ' · ' + (p.coords.speed * 3.6).toFixed(0) + ' กม./ชม.' : ''));
+        }, e => report(e.code === 1 ? 'ไม่ได้รับอนุญาตใช้ตำแหน่ง (ตั้งค่า > Bluefy > ตำแหน่ง)' : 'หาตำแหน่งไม่ได้: ' + e.message),
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+      } else if (!want && watch !== null) {
+        navigator.geolocation.clearWatch(watch); watch = null;
+        report(enabled ? 'รอเชื่อมต่อเกจ' : 'ปิดอยู่');
+      } else if (!want) report(!navigator.geolocation ? 'เบราว์เซอร์นี้ไม่มี GPS' : enabled ? 'รอเชื่อมต่อเกจ' : 'ปิดอยู่');
+    }
+    return {
+      set(on) { enabled = !!on; ls.set('k58.web.gps', on ? '1' : '0'); sync(); },
+      linked(on) { isLinked = on; if (!on) authed = false; sync(); },
+      onStatus() { if (isLinked && !authed) { authed = true; sync(); } },   // status pushes start only after auth
+      get state() { return st; }
+    };
+  })();
+
+  // ---------------- Top Speed (same rules as TopSpeed.kt) ----------------
+  const Top = (function () {
+    let top = null, last = -1, dirty = false, savedAt = 0;
+    try { top = JSON.parse(ls.get('k58.top', 'null')); } catch (e) { top = null; }
+    const hist = () => { try { return JSON.parse(ls.get('k58.top.hist', '[]')) || []; } catch (e) { return []; } };
+    const num = v => (v === null || v === undefined || isNaN(v)) ? null : +v;
+    function save() { if (!dirty) return; ls.set('k58.top', JSON.stringify(top)); dirty = false; savedAt = Date.now(); }
+    return {
+      onStatus(s) {
+        const spd = num(s.gpsSpeedKmh);
+        if (!s.gpsFix || spd === null || spd < 0 || spd > 250) { last = -1; return; }
+        const held = last < 0 ? -1 : Math.min(last, spd); last = spd;
+        if (held > (top ? top.speed : 0) && held >= 5) {
+          top = { speed: held, rpm: num(s.rpm), afr: num(s.afrAdx), tps: num(s.tps), ign: num(s.ignition), temp: num(s.engine), gpsPhone: !!s.gpsPhone, t: Date.now() };
+          dirty = true;
+        }
+        if (dirty && Date.now() - savedAt > 2000) save();
+      },
+      json() { save(); return JSON.stringify({ top, history: hist() }); },
+      clear() { if (top) { const h = hist(); h.unshift(top); ls.set('k58.top.hist', JSON.stringify(h.slice(0, 20))); } top = null; last = -1; ls.set('k58.top', 'null'); },
+      clearHistory() { ls.set('k58.top.hist', '[]'); }
+    };
+  })();
+  window.addEventListener('pagehide', () => Top.json());
+  setTimeout(() => Gps.set(ls.get('k58.web.gps', '1') === '1'), 0);
+
+  // ---------------- files ----------------
+  const files = {};   // slot -> {name, bytes, b64}
+  function b64of(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+  function bytesOf(b64) { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+  async function sha256(u8) { const h = await crypto.subtle.digest('SHA-256', u8); return Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, '0')).join(''); }
+  function ecuInfo(u8) {   // EcuImage.kt: frames = non-FF 128-byte blocks; proven = K58-T81 ID at 0x260C and 422 frames
+    if (u8.length !== 65536) return { valid: false, error: 'ไฟล์ต้องมีขนาด 65,536 ไบต์พอดี (ไฟล์นี้ ' + u8.length + ')' };
+    let frames = 0;
+    for (let b = 0; b < 512; b++) { for (let i = 0; i < 128; i++) if (u8[b * 128 + i] !== 0xFF) { frames++; break; } }
+    const ID = [0x01, 0x02, 0xB9, 0x0D, 0x01];
+    let idAt = -1;
+    for (let a = 0x2000; a < 0x4000 && idAt < 0; a++) { let hit = true; for (let k = 0; k < 5; k++) if (u8[a + k] !== ID[k]) { hit = false; break; } if (hit) idAt = a; }
+    const proven = frames === 422 && ID.every((v, k) => u8[0x260C + k] === v);
+    return { frames, proven, k58IdAt: idAt, valid: frames >= 300 && frames <= 512 };
+  }
+  async function setFile(slot, name, u8) {
+    files[slot] = { name, bytes: u8, b64: b64of(u8) };
+    const j = { slot, name, size: u8.length, sha256: await sha256(u8) };
+    if (slot === 'esp') {
+      const off = u8.length > 0x10000 && u8[0] === 0xE9 ? 0x10000 : (u8.length > 0x11000 && u8[0x1000] === 0xE9 && u8[0] === 0xFF ? 0 : -1);
+      j.offset = off; j.kind = off === 0x10000 ? 'app' : off === 0 ? 'merged' : 'unknown';
+    } else Object.assign(j, ecuInfo(u8));
+    emit('file', j);
+  }
+  function download(name, blob) {
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!ios) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      return;
+    }
+    saveSheet(name, blob);
+  }
+  // SAVE_PHONE: iPhone browsers (Bluefy, Safari) ignore <a download>; offer the system share sheet ("Save to Files").
+  function saveSheet(name, blob) {
+    const old = document.getElementById('k58Save'); if (old) old.remove();
+    const file = new File([blob], name, { type: 'application/octet-stream' });
+    const url = URL.createObjectURL(blob);
+    const w = document.createElement('div'); w.id = 'k58Save';
+    w.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center';
+    w.innerHTML = '<div style="background:#16213a;color:#e8eefc;border:1px solid #31425f;border-radius:16px 16px 0 0;padding:18px 16px 26px;width:100%;max-width:520px;font:15px system-ui">'
+      + '<div style="font-weight:700;font-size:17px;margin-bottom:4px">บันทึกลงโทรศัพท์</div>'
+      + '<div style="color:#9fb0cc;margin-bottom:14px;word-break:break-all">' + name.replace(/[<>&]/g, '') + ' · ' + blob.size.toLocaleString() + ' ไบต์</div>'
+      + '<button id="k58SaveShare" style="width:100%;padding:14px;border:0;border-radius:12px;background:#2ec8b0;color:#05221d;font-weight:700;font-size:16px;margin-bottom:10px">บันทึกลงแอปไฟล์ (Files)</button>'
+      + '<a id="k58SaveOpen" href="' + url + '" download="' + name.replace(/"/g, '') + '" target="_blank" style="display:block;text-align:center;padding:13px;border:1px solid #31425f;border-radius:12px;color:#e8eefc;text-decoration:none;margin-bottom:10px">เปิด / ดาวน์โหลดแบบเบราว์เซอร์</a>'
+      + '<div id="k58SaveMsg" style="color:#9fb0cc;font-size:13px;margin-bottom:10px">กด "บันทึกลงแอปไฟล์" แล้วเลือก "บันทึกไปยังแอปไฟล์" (Save to Files) → เลือกโฟลเดอร์ → บันทึก</div>'
+      + '<button id="k58SaveClose" style="width:100%;padding:12px;border:0;border-radius:12px;background:#24324f;color:#e8eefc">ปิด</button></div>';
+    document.body.appendChild(w);
+    const msg = t => { document.getElementById('k58SaveMsg').textContent = t; };
+    const close = () => { w.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); };
+    document.getElementById('k58SaveClose').onclick = close;
+    w.onclick = e => { if (e.target === w) close(); };
+    document.getElementById('k58SaveShare').onclick = () => {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: name })
+          .then(() => { msg('บันทึกแล้ว: ' + name); setTimeout(close, 1200); })
+          .catch(e => { if (!/abort|cancel/i.test(String(e && e.name) + e)) msg('แชร์ไม่สำเร็จ: ' + (e && e.message || e) + ' — ลองปุ่ม "เปิด / ดาวน์โหลด"'); });
+      } else msg('เบราว์เซอร์นี้ไม่มีเมนูแชร์ไฟล์ — กด "เปิด / ดาวน์โหลดแบบเบราว์เซอร์" แทน (ใน Safari จะมีปุ่มดาวน์โหลด)');
+    };
+  }
+  const NO_USB = 'iPhone / เว็บ ใช้สาย USB-OTG ไม่ได้ — ใช้แอป Android หรือแฟลชผ่านเกจ (②)';
+
+  // ---------------- the bridge ----------------
+  window.AndroidBle = {
+    scan() {
+      if (!bleSupported()) { emit('error', { msg: 'เบราว์เซอร์นี้ไม่มีบลูทูธ — บน iPhone ให้เปิดด้วยแอป Bluefy' }); emit('scanStop'); return; }
+      pick().then(d => { emit('scan', { name: d.name || 'K58', address: d.id, rssi: '--' }); emit('scanStop'); link(d); })
+        .catch(e => { if (!/cancel/i.test(String(e && e.name) + e)) emit('error', { msg: String(e && e.message || e) }); emit('scanStop'); });
+    },
+    stopScan() { },
+    connect(id) {
+      const d = devices.get(id);
+      if (d) { retries = 0; link(d); return; }
+      // after a page reload the browser forgets the device until the user picks it again
+      if (navigator.bluetooth && navigator.bluetooth.getDevices) {
+        navigator.bluetooth.getDevices().then(list => {
+          const g = list.find(x => x.id === id);
+          if (g) { devices.set(g.id, g); link(g); } else state('idle');
+        }).catch(() => state('idle'));
+      } else {   // Bluefy: ask the user to pick it again (works when this came from a button press)
+        pick().then(d => { retries = 0; ls.set('k58.last', d.id); link(d); }).catch(() => state('idle'));
+      }
+    },
+    disconnect() { wantLink = false; clearTimeout(retryTimer); try { dev && dev.gatt.connected && dev.gatt.disconnect(); } catch (e) { } ready = false; state('idle'); },
+    send(line) { writeLine(line); },
+    fwRawOk() { return !!(ready && fwChar && fwChar.writeValueWithoutResponse); },
+    fwRawPar(pkt) { return fwChar.writeValueWithoutResponse(pkt); },   // not queued: several per connection event
+    fwRaw(pkt) {   // one raw firmware packet, in order with the text lines
+      const p = wq.then(() => fwChar.writeValueWithoutResponse(pkt));
+      wq = p.catch(() => { });
+      return p;
+    },
+    setPin() { },
+    setPhoneGps(on) { Gps.set(on); },
+    // files
+    pickFile(slot) {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.bin,application/octet-stream';
+      inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return;
+        f.arrayBuffer().then(b => setFile(slot, f.name, new Uint8Array(b))); };
+      inp.click();
+    },
+    fileBase64(slot) { return files[slot] ? files[slot].b64 : ''; },
+    setFileB64(slot, name, b64) { setFile(slot, name, bytesOf(b64)); },
+    saveFile(name, text) { download(name, new Blob(['﻿' + text], { type: 'text/plain;charset=utf-8' })); return 'ดาวน์โหลด: ' + name; },
+    saveBinary(name, b64) { download(name, new Blob([bytesOf(b64)], { type: 'application/octet-stream' })); return 'ดาวน์โหลด: ' + name; },
+    shareImage(name, b64, save) {
+      const blob = new Blob([bytesOf(b64)], { type: 'image/png' });
+      const file = window.File ? new File([blob], name, { type: 'image/png' }) : null;
+      if (!save && file && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: 'K58 Top Speed' }).catch(() => { });
+      else download(name, blob);
+    },
+    // USB flashing: not possible from a browser on iPhone
+    usbList() { return JSON.stringify({ devices: [] }); },
+    flashEsp() { return NO_USB; }, ecuFlash() { return NO_USB; }, ecuInfo() { return NO_USB; },
+    flashStop() { }, flashBusy() { return false; },
+    // top speed
+    topGet() { return Top.json(); }, topClear() { Top.clear(); }, topClearHistory() { Top.clearHistory(); },
+    // misc
+    setLandscape(on) {
+      try { if (on && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => { }); else if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) { }
+      document.documentElement.classList.toggle('wantLand', !!on);
+    },
+    openUrl(u) { window.open(u, '_blank'); },
+    openWifiSettings() { alert('เปิด ตั้งค่า → Wi-Fi แล้วเลือก K58_GAUGE_OTA'); },
+    toast() { }
+  };
+  window.K58_WEB = true;
+})();
+
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+                set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+window.K58 = (() => {
+  let nextId = 1, linked = false, authed = false, current = 'conn', prevTab = 'dash';
+  const pending = new Map();          // id -> {resolve, reject, parts, timer}
+  const found = new Map();
+  let logAfter = 0, logTimer = null, logPaused = false, logText = [];
+  let last = store.get('k58.last', '');
+  let toastT = null;
+
+  function toast(msg, cls) {
+    const t = $('toast'); t.textContent = msg; t.className = cls || ''; t.style.display = 'block';
+    clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', 2600);
+  }
+  function setConn(state, label) {
+    $('dot').className = 'dot' + (state === 'on' ? ' on' : state === 'wait' ? ' wait' : '');
+    $('connLabel').textContent = label;
+  }
+
+  // ---------- request / response ----------
+  function qs(args) {
+    return Object.entries(args || {}).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
+  }
+  function cmd(name, args, timeoutMs, retries, noQuiet) {
+    timeoutMs = timeoutMs || 6000; retries = retries === undefined ? 3 : retries;
+    return new Promise((resolve, reject) => {
+      if (!linked) { reject(new Error('ยังไม่ได้เชื่อมต่อเกจ')); return; }
+      const id = nextId++;
+      const p = { resolve, reject, parts: [], timeoutMs, name };
+      p.arm = () => { clearTimeout(p.timer); p.timer = setTimeout(() => {
+        pending.delete(id);
+        // one quiet retry: a reply can be lost while the gauge is busy (K-Line reconnect, queue full)
+        if (!noQuiet && !p.retried && !p.parts.length && linked) { p.retried = true; cmd(name, args, timeoutMs, 0).then(resolve, reject); }
+        else reject(new Error('เกจไม่ตอบ (timeout) · ' + name));
+      }, p.timeoutMs); };
+      p.arm();
+      p.retry = () => {                // ESP32 queue full: try again shortly
+        if (retries > 0) setTimeout(() => cmd(name, args, timeoutMs, retries - 1).then(resolve, reject), 350);
+        else reject(new Error('เกจไม่ว่าง ลองใหม่'));
+      };
+      pending.set(id, p);
+      const a = qs(args);
+      AndroidBle.send(id + ' ' + name + (a ? ' ' + a : ''));
+    });
+  }
+  function onLine(line) {
+    let m; try { m = JSON.parse(line); } catch (e) { return; }
+    if (m.ev === 'f') { onFast(m.d); return; }
+    if (m.ev === 'fwa') { if (fwAckFn) fwAckFn(m); return; }
+    if (m.ev === 'status') { if (Date.now() - fastAt < 400 && lastStatus) for (const k of ['rpm','tps','engine','battery','injector','ignition','gpsSpeedKmh','gpsFix','afrAdx','t17Seq','tpsAdx']) m.data[k] = lastStatus[k];
+      lastStatus = m.data; statusAt = Date.now(); if (mzOn) $('mzDot').className = 'dot' + (m.data.liveFresh ? ' on' : ' wait'); render(m.data); renderGauge(m.data); return; }
+    const p = pending.get(m.id); if (!p) return;
+    if (m.part !== undefined) { p.parts.push(m.part); if (p.name === 'binget') binParts = p.parts.length; p.arm(); return; }
+    clearTimeout(p.timer); pending.delete(m.id);
+    if (m.ok === false && m.code === 503) { p.retry(); return; }
+    if (m.end) m.text = p.parts.join('\r\n');
+    p.resolve(m);
+  }
+
+  async function act(name, args) {
+    try {
+      const r = await cmd(name, args);
+      if (r.ok) { toast('✔ ' + (r.msg || 'OK'), 'ok'); if (['color','language','lcd','theme','race','save','resetsettings','wifi','glog'].includes(name)) loadSettings(); }
+      else toast('✖ ' + r.msg, 'err');
+      return r;
+    } catch (e) { toast('✖ ' + e.message, 'err'); }
+  }
+  function confirmAct(q, name, args) { if (confirm(q)) act(name, args); }
+  async function download(name, args) {
+    toast('กำลังดึงไฟล์…');
+    try {
+      const r = await cmd(name, args, 8000, 0);
+      if (!r.ok) { toast('✖ ' + r.msg, 'err'); return; }
+      const where = AndroidBle.saveFile(r.file, r.text || '');
+      if (where) toast('✔ บันทึก ' + where, 'ok');
+    } catch (e) { toast('✖ ' + e.message, 'err'); }
+  }
+
+  // ---------- connection ----------
+  function onEvent(json) {
+    const e = JSON.parse(json);
+    if (e.type === 'scan') {
+      if (!found.has(e.address)) { found.set(e.address, e); drawDevices(); }
+    } else if (e.type === 'scanStop') {
+      $('scanBtn').disabled = false; $('scanBtn').textContent = '🔍 ค้นหาเกจ';
+      if (!found.size) $('devList').innerHTML = '<p class="muted">ไม่พบเกจ — เปิดเกจแล้ว? อยู่ใกล้พอไหม? (บน iPhone ต้องเปิดด้วยแอป Bluefy และอนุญาตบลูทูธ)</p>';
+    } else if (e.type === 'state') onState(e.state, e.detail);
+    else if (e.type === 'error') toast(e.msg, 'err');
+    else if (e.type === 'file') onFile(e);
+    else if (e.type === 'flash') onFlash(e);
+    else if (e.type === 'phoneGps') { $('pgpsSt').textContent = e.state; $('pgpsOn').checked = !!e.enabled; }
+  }
+  function drawDevices() {
+    $('devList').innerHTML = '';
+    for (const d of found.values()) {
+      const div = document.createElement('div'); div.className = 'dev';
+      div.innerHTML = '<div><b></b><br><small class="muted"></small></div><button>เชื่อมต่อ</button>';
+      div.querySelector('b').textContent = d.name;
+      div.querySelector('small').textContent = d.address + ' · ' + d.rssi + ' dBm';
+      div.querySelector('button').onclick = () => connect(d.address);
+      $('devList').appendChild(div);
+    }
+  }
+  function scan() {
+    found.clear(); $('devList').innerHTML = '<p class="muted">กำลังค้นหา…</p>';
+    $('scanBtn').disabled = true; $('scanBtn').textContent = 'กำลังค้นหา…';
+    AndroidBle.scan();
+  }
+  function connect(addr) {
+    if (!addr) return;
+    last = addr; store.set('k58.last', addr);
+    AndroidBle.connect(addr);
+  }
+  function disconnect() { AndroidBle.disconnect(); }
+
+  async function onState(state, detail) {
+    if (state === 'connected') {
+      linked = true; setConn('wait', 'กำลังยืนยัน PIN…');
+      try {
+        await cmd('hello', { mtu: detail });
+        const r = await cmd('auth', { pin: store.get('k58.pin', '1234') });
+        if (!r.ok) {
+          setConn('wait', 'PIN ไม่ถูกต้อง'); tab('conn'); toast(r.msg + ' — แก้ PIN แล้วกดต่อใหม่', 'err');
+          return;
+        }
+        authed = true; setConn('on', 'เชื่อมต่อแล้ว');
+        $('discCard').style.display = 'block';
+        fastAt = 0; await cmd('sub', { ms: 500, fast: 40 });
+        // older gauge firmware has no fast frames: keep the full status at 4 per second there
+        setTimeout(() => { if (authed && !fastAt) cmd('sub', { ms: 250 }).catch(() => {}); }, 1500);
+        loadSettings();
+        if (current === 'conn' || current === 'tools') tab('dash');
+      } catch (e) { toast(e.message, 'err'); }
+    } else {
+      linked = false; authed = false;
+      for (const p of pending.values()) { clearTimeout(p.timer); p.reject(new Error('การเชื่อมต่อหลุด')); }
+      pending.clear();
+      if (state === 'connecting' || state === 'linking') setConn('wait', 'กำลังเชื่อมต่อ…');
+      else if (state === 'reconnecting') setConn('wait', detail);
+      else if (state === 'error') { toast(detail, 'err'); }
+      else { setConn('', 'ยังไม่เชื่อมต่อ'); $('discCard').style.display = 'none'; }
+    }
+  }
+
+  // ---------- render ----------
+  const v = (x, s) => (x === null || x === undefined) ? '--' : x + (s || '');
+  // fast frame from the gauge: [rpm, tps, engine, battery, inj, ign, gpsSpeed, gpsFix, afrAdx, t17Seq, tpsAdx]
+  let fastAt = 0, fastRaf = 0;
+  function onFast(a) {
+    if (!a || a.length < 11) return;
+    const d = Object.assign({}, lastStatus || {});
+    d.rpm = a[0]; d.tps = a[1]; d.engine = a[2]; d.battery = a[3]; d.injector = a[4]; d.ignition = a[5];
+    d.gpsSpeedKmh = a[6]; d.gpsFix = !!a[7]; d.afrAdx = a[8]; d.t17Seq = a[9]; d.tpsAdx = a[10];
+    if (a.length > 12) { d.tpsAngle = a[11]; d.tpsDeg = !!a[12]; }
+    lastStatus = d; statusAt = fastAt = Date.now();
+    if (fastRaf) return;                       // draw once per screen frame
+    fastRaf = requestAnimationFrame(() => { fastRaf = 0; renderFast(lastStatus); renderGauge(lastStatus); });
+  }
+  // ---- value detail: last ~60 s of each live value ----
+  const VD = { rpm: ['รอบเครื่อง', 'รอบ/นาที', 0, 'rpm', 'อ่านจาก ECU ประมาณ 13 ครั้งต่อวินาที'], spd: ['ความเร็ว', 'กม./ชม.', 0, 'gpsSpeedKmh', 'จาก GPS (ของเกจ หรือของโทรศัพท์)'],
+    tps: ['คันเร่ง', '%', 1, 'tps', 'ตำแหน่งคันเร่งจาก ECU'], bat: ['แบตเตอรี่', 'V', 2, 'battery', 'แรงดันไฟรถ ต่ำกว่า 12 V ระวังสตาร์ตไม่ติด'],
+    eng: ['อุณหภูมิเครื่อง', '°C', 0, 'engine', 'อุณหภูมิเครื่องยนต์จาก ECU'], inj: ['หัวฉีด', 'ms', 2, 'injector', 'เวลาเปิดหัวฉีดต่อรอบ'],
+    ign: ['ไฟจุดระเบิด', '°', 1, 'ignition', 'องศาจุดระเบิดที่ ECU ใช้อยู่'], afr: ['AFR (คำนวณ)', '', 2, 'afrAdx', 'ค่าคำนวณจาก O2 (ADX) ไม่ใช่ wideband ใช้ดูแนวโน้ม'] };
+  const vdH = {}; let vdOn = false, vdKey = 'rpm', vdLastAt = 0;
+  function vdPush(d) {
+    const now = Date.now(); if (now - vdLastAt < 150) return; vdLastAt = now;
+    for (const k in VD) { const x = d[VD[k][3]]; if (x === null || x === undefined || isNaN(x)) continue; (vdH[k] = vdH[k] || []).push([now, +x]); while (vdH[k].length && now - vdH[k][0][0] > 60000) vdH[k].shift(); }
+    if (vdOn) vdDraw();
+  }
+  function vdDraw() {
+    const m = VD[vdKey], h = vdH[vdKey] || [], f = x => x.toFixed(m[2]);
+    $('vdVal').textContent = h.length ? f(h[h.length - 1][1]) : '--';
+    const c = $('vdG'), r = c.getBoundingClientRect(), W = c.width = Math.max(300, Math.round(r.width * 2)), H = c.height = Math.max(200, Math.round(r.height * 2)), g = c.getContext('2d');
+    g.clearRect(0, 0, W, H); if (h.length < 2) return;
+    let lo = Infinity, hi = -Infinity, sum = 0; h.forEach(p => { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); sum += p[1]; });
+    $('vdMin').textContent = f(lo); $('vdMax').textContent = f(hi); $('vdAvg').textContent = f(sum / h.length);
+    const pad = (hi - lo) * 0.1 || 1, a = lo - pad, b = hi + pad, t0 = h[h.length - 1][0] - 60000;
+    g.strokeStyle = '#2a2350'; g.lineWidth = 1; for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(0, H * i / 4); g.lineTo(W, H * i / 4); g.stroke(); }
+    g.strokeStyle = '#20c9eb'; g.lineWidth = 4; g.lineJoin = 'round'; g.beginPath();
+    h.forEach((p, i) => { const x = (p[0] - t0) / 60000 * W, y = H - (p[1] - a) / (b - a) * H; if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.stroke();
+    const fs = 24; g.fillStyle = '#8f9bbd'; g.font = fs + 'px system-ui'; g.fillText(f(hi), 12, fs + 8); g.fillText(f(lo), 12, H - 12); g.textAlign = 'right'; g.fillText('60 วินาทีล่าสุด', W - 12, H - 12); g.textAlign = 'left';
+  }
+  function vdOpen(k) { vdKey = k; vdOn = true; const m = VD[k]; $('vdName').textContent = m[0]; $('vdUnit').textContent = m[1]; $('vdNote').textContent = m[4]; $('vd').style.display = 'flex'; vdDraw(); }
+  function vdClose() { vdOn = false; $('vd').style.display = 'none'; }
+  function renderFast(d) {
+    vdPush(d);
+    $('rpm').textContent = v(d.rpm);
+    $('rpmBar').style.width = (d.rpm ? Math.min(100, d.rpm / 120) : 0) + '%';
+    $('spd').textContent = v(d.gpsSpeedKmh);
+    $('tps').textContent = v(d.tps); $('bat').textContent = v(d.battery); $('eng').textContent = v(d.engine);
+    $('inj').textContent = v(d.injector); $('ign').textContent = v(d.ignition); $('afr').textContent = v(d.afrAdx);
+  }
+  function render(d) {
+    vdPush(d);
+    $('rpm').textContent = v(d.rpm);
+    $('rpmBar').style.width = (d.rpm ? Math.min(100, d.rpm / 120) : 0) + '%';
+    $('spd').textContent = v(d.gpsSpeedKmh);
+    $('tps').textContent = v(d.tps); $('bat').textContent = v(d.battery); $('eng').textContent = v(d.engine);
+    $('inj').textContent = v(d.injector); $('ign').textContent = v(d.ignition); $('afr').textContent = v(d.afrAdx);
+    $('ecm').textContent = d.ecm ? 'ECM CONNECTED' : 'ECM OFFLINE'; $('ecm').className = 'pill ' + (d.ecm ? 'ok' : 'err');
+    $('gps').textContent = (d.gpsPhone ? '📱 ' : '') + (d.gpsFix ? 'GPS FIX ' : 'GPS NO FIX ') + d.gpsSat + ' ดวง';
+    $('gpsNow').textContent = d.gpsPhone ? 'GPS โทรศัพท์ 📱' : 'โมดูล GPS บนเกจ'; $('gps').className = 'pill ' + (d.gpsFix ? 'ok' : 'amb');
+    $('age').textContent = d.t20AgeMs === null ? 'T20 --' : 'T20 ' + d.t20AgeMs + 'ms';
+    $('ecuId').textContent = d.ecuId || '--';
+    const st = d.ecuIdStatus || 'OFFLINE';
+    $('ecuIdSt').textContent = st === 'VERIFIED' ? 'Honda K58-T81 ยืนยันแล้ว' : st === 'MISMATCH' ? 'กล่องรุ่นอื่น — อ่านค่า/โค้ดได้ ห้ามแฟลช BIN' : st;
+    ecuReader(d);
+    $('ecuIdSt').className = st === 'VERIFIED' ? 'ok' : st === 'MISMATCH' ? 'amb' : 'muted';
+    $('clock').textContent = 'TH TIME · ' + d.gpsTimeTH;
+    $('tele').textContent = 'RPM ' + v(d.rpm) + ' | TPS ' + v(d.tps) + '% | TEMP ' + v(d.engine) + ' C | BAT ' + v(d.battery) + 'V\n'
+      + 'INJ ' + v(d.injector) + ' ms | IGN ' + v(d.ignition) + ' deg\n'
+      + 'T20 RAW ' + d.t20raw + ' | O2 ADX ' + v(d.o2Adx) + ' | AFR ADX ' + v(d.afrAdx) + (d.afrPlausible ? ' (not measured)' : ' (invalid/unverified)')
+      + '\nGPS: ' + (d.gpsFix ? 'FIX' : 'NO FIX') + ' | ' + v(d.gpsSpeedKmh) + ' km/h | ' + d.gpsSat + ' used (GSA ' + (d.gpsSatGsa || 0) + ') / ' + (d.gpsSatView || 0) + ' in view (' + (d.gsv || '-') + ')'
+      + ' | NMEA chars ' + d.gpsChars + '\nGSA RAW: ' + String(d.gsaRaw || '-').split('|').join('\n')
+      + '\nECM T17 frames ' + d.t17Frames + ' | T20 frames ' + d.t20Frames + ' | T17 age ' + v(d.t17AgeMs) + 'ms';
+    $('dtcState').textContent = d.dtcStatus + '\nPAGE ' + d.dtcPage + '/11 | ' + d.dtcScanDone + '/22 read' + (d.dtcScanActive ? ' (SCANNING)' : '') + '\n74: ' + d.dtc74 + '\n73: ' + d.dtc73;
+    $('clearLock').style.display = d.dtcClearExperimental ? 'none' : 'block';
+    lastLive = d;
+    $('dtcList').innerHTML = dtcHtml(d);
+    if (d.dtcClearResult !== undefined && !clearBusy) $('clearRes').textContent = clearText(d);
+    $('touchSt').textContent = d.touchCalActive ? ('กำลังสอบเทียบ ' + d.touchStep + '/5 — แตะกากบาทบนจอเกจ') : (d.touchReady ? 'สัมผัสพร้อมใช้งาน' : 'ยังไม่ได้สอบเทียบ');
+    $('modeNow').textContent = 'ขณะนี้: ' + (d.activeTheme === 'night' ? 'กลางคืน' : 'กลางวัน') + (d.displayMode === 'auto' ? ' (อัตโนมัติ GPS)' : ' (กำหนดเอง)');
+  }
+  async function loadSettings() {
+    try {
+      const r = await cmd('settings'); if (!r.ok) return; const s = r.data;
+      for (const k of ['t17','t20','screen','sensor','bright','rotate','o2factor','trimfactor','afrbase','afrslope','lcdInvert','lcdSwap','lcdDay','lcdNight','profile','delay','circuit','goal','dist'])
+        if ($(k) && s[k] !== undefined) $(k).value = s[k];
+      $('accent').value = String(s.accent || '#20c9eb').toLowerCase();
+      $('lang').value = s.lang;
+      if (s.gpsSource !== undefined) $('gpsSrc').value = s.gpsSource;
+      $('lang').querySelector('option[value=th]').disabled = !s.thaiAvailable;
+      $('wifiSt').textContent = s.wifi ? 'เปิด' : 'ปิด'; $('wifiSt').className = s.wifi ? 'ok' : 'muted';
+      $('ssid').textContent = s.ssid;
+      $('raceInfo').textContent = 'Drag ' + s.drags + '/20 · Lap ' + s.laps + '/64 · GPS track ' + s.trackPts + '/900 จุด · ' + (s.trackRec ? '● กำลังบันทึก' : 'หยุดอยู่');
+      $('clearCard').classList.toggle('lock', !s.dtcClearAllowed);
+    } catch (e) { }
+  }
+  function saveSettings() {
+    const a = {}; for (const k of ['t17','t20','screen','sensor','bright','rotate','o2factor','trimfactor','afrbase','afrslope']) a[k] = $(k).value;
+    act('save', a);
+  }
+  function saveRace() {
+    act('race', { profile: $('profile').value, delay: $('delay').value, circuit: $('circuit').value, goal: $('goal').value, dist: $('dist').value });
+  }
+  function lcd(action) {
+    if (action === 'reset' && !confirm('คืนค่า LCD เริ่มต้น?')) return;
+    act('lcd', { action, invert: $('lcdInvert').value, swap: $('lcdSwap').value, day: $('lcdDay').value, night: $('lcdNight').value });
+  }
+  function ecuReader(d) {
+    const online = d.t17AgeMs != null && d.t17AgeMs < 2000 && d.rpm != null;
+    const st = d.ecuIdStatus || 'OFFLINE';
+    let model = 'รอเชื่อมกล่อง · Waiting for ECU';
+    if (online) model = st === 'VERIFIED' ? '✔ Honda K58-T81' : d.ecuTable === '17' ? 'Honda Keihin (Table 17)' : 'Honda Keihin รุ่นเก่า (Table ' + d.ecuTable + ') · เช่น S3/KWW' + (st === 'MISMATCH' ? ' · ไม่ใช่ K58' : '');
+    $('ecuModel').textContent = model;
+    $('ecuModel').className = online ? 'ok' : 'muted';
+    $('ecuMeta').textContent = 'ECU ID ' + (d.ecuId || '--') + ' · Table ' + (d.ecuTable || '--') + ' · ' + (d.t17Frames || 0) + ' frames';
+    const f = (x, u, p) => x == null ? '--' : (typeof x === 'number' ? x.toFixed(p || 0) : x) + ' ' + u;
+    const it = [['รอบ · RPM', f(d.rpm, 'rpm')], ['คันเร่ง · TPS', f(d.tps, '%', 1)], ['อุณหภูมิ · Temp', f(d.engine, '°C')], ['แบต · Battery', f(d.battery, 'V', 1)],
+      ['หัวฉีด · Injector', f(d.injector, 'ms', 2)], ['ไฟจุดระเบิด · Ignition', f(d.ignition, '°', 1)], ['ความเร็ว ECU · Speed', f(d.ecuSpeed, 'km/h')], ['สถานะ · Status', online ? 'ONLINE' : 'OFFLINE']];
+    $('ecuVals').innerHTML = it.map(x => '<div style="background:#0006;border-radius:10px;padding:8px"><div class="muted" style="font-size:11px">' + x[0] + '</div><b style="font-size:18px">' + x[1] + '</b></div>').join('');
+    const raw = String(d.ecuRaw || '').trim();
+    $('ecuRaw').textContent = raw ? raw.split(' ').map((b, i) => '[' + (i + 4) + ']' + b).join('  ') : '--';
+  }
+  // ---- gauge firmware over Bluetooth ----
+  function md5hex(bytes) {
+    const K = new Int32Array(64), S = [7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+    for (let i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) | 0;
+    const n = bytes.length, total = ((n + 8) >> 6) + 1, w = new Int32Array(total * 16);
+    for (let i = 0; i < n; i++) w[i >> 2] |= bytes[i] << ((i % 4) * 8);
+    w[n >> 2] |= 0x80 << ((n % 4) * 8);
+    w[total * 16 - 2] = (n * 8) | 0; w[total * 16 - 1] = Math.floor(n / 536870912);
+    let a = 1732584193, b = -271733879, c = -1732584194, d = 271733878;
+    for (let o = 0; o < w.length; o += 16) {
+      let A = a, B = b, C = c, D = d;
+      for (let i = 0; i < 64; i++) {
+        let f, g;
+        if (i < 16) { f = (B & C) | (~B & D); g = i; } else if (i < 32) { f = (D & B) | (~D & C); g = (5 * i + 1) % 16; }
+        else if (i < 48) { f = B ^ C ^ D; g = (3 * i + 5) % 16; } else { f = C ^ (B | ~D); g = (7 * i) % 16; }
+        const t = D; D = C; C = B;
+        const x = (A + f + K[i] + w[o + g]) | 0;
+        B = (B + ((x << S[i]) | (x >>> (32 - S[i])))) | 0; A = t;
+      }
+      a = (a + A) | 0; b = (b + B) | 0; c = (c + C) | 0; d = (d + D) | 0;
+    }
+    return [a, b, c, d].map(v => { let s = ''; for (let i = 0; i < 4; i++) s += ((v >>> (i * 8)) & 255).toString(16).padStart(2, '0'); return s; }).join('');
+  }
+  let fwBusy = false, fwAckFn = null;
+  // FW_BINARY: raw packets [u32 offset LE][bytes] on their own characteristic, streamed with a
+  // 12 KB window, optionally raw-deflate compressed; the gauge acks every 2 KB and asks for a
+  // rewind when a packet was lost. Returns false when the gauge does not know this method.
+  async function fwBinary(data, md5, canZ, st, bar, t0, mtu) {
+    let stream = data, z = 0;
+    const loadPako = () => window.pako ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'pako_deflate.min.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    if (canZ === 2) {   // FW_Z2: small 4 KB window so the gauge needs only ~6 KB to unpack
+      st.textContent = 'กำลังบีบอัดไฟล์…';
+      try { await loadPako(); const zb = window.pako.deflateRaw(data, { level: 9, windowBits: 12, memLevel: 9 }); if (zb.length < data.length * 0.97) { stream = zb; z = 2; } } catch (_) { }
+    }
+    if (canZ === 1) {   // ZLIB_JS: the browser's own compressor, else pako (bundled, MIT) - Bluefy has none
+      st.textContent = 'กำลังบีบอัดไฟล์…';
+      let zb = null;
+      if (window.CompressionStream) {
+        try { zb = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); } catch (_) { zb = null; }
+      }
+      if (!zb) {
+        try {
+          await loadPako();
+          zb = window.pako.deflateRaw(data, { level: 9 });
+        } catch (_) { zb = null; }
+      }
+      if (zb && zb.length < data.length * 0.97) { stream = zb; z = 1; }
+    }
+    let r = await cmd('fw', { a: 'begin2', size: data.length, len: stream.length, z, md5 }, 15000, 3, true);
+    if (!r.ok && z && (r.code === 507 || /Update\.begin/.test(r.msg || ''))) {   // FW_NOZ: gauge short of memory for inflating -> send it uncompressed
+      stream = data; z = 0;
+      r = await cmd('fw', { a: 'begin2', size: data.length, len: stream.length, z, md5 }, 15000, 3, true);
+    }
+    if (!r.ok) { if (/a = info/.test(r.msg || '')) return false; throw new Error(r.msg); }
+    const ringM = /ring=(\d+)/.exec(r.msg || ''), ring = ringM ? +ringM[1] : 16384;
+    const PAY = Math.max(16, Math.min(240, (mtu || 185) - 7)), WINB = Math.max(2048, ring - 4096), L = stream.length;
+    let par = false;   // parallel writes lost packets on Bluefy: one at a time
+    let sent = 0, acked = 0, need = -1, err = null, lastProg = Date.now(), wake = null, rewinds = 0, lastNeed = -1, lastNeedAt = 0;
+    fwAckFn = m => {
+      if (m.err) err = m.err;
+      if (typeof m.got === 'number' && m.got > acked) { acked = m.got; lastProg = Date.now(); }
+      if (typeof m.need === 'number') need = m.need;
+      if (wake) { const w = wake; wake = null; w(); }
+    };
+    try {
+      while (acked < L) {
+        if (err) throw new Error(err);
+        if (need >= 0) {
+          if (need < sent && !(need === lastNeed && Date.now() - lastNeedAt < 800)) { sent = need; ++rewinds; lastNeed = need; lastNeedAt = Date.now(); }
+          need = -1;
+        }
+        let n = 0, lastP = null, burst = [];
+        while (sent < L && sent - acked < WINB && n < 24) {
+          const len = Math.min(PAY, L - sent), pkt = new Uint8Array(4 + len);
+          pkt[0] = sent & 255; pkt[1] = (sent >>> 8) & 255; pkt[2] = (sent >>> 16) & 255; pkt[3] = (sent >>> 24) & 255;
+          pkt.set(stream.subarray(sent, sent + len), 4);
+          const at = sent;
+          if (par) {   // PAR_WRITES: a few writes in flight at once; the first refusal drops back to one at a time
+            burst.push(AndroidBle.fwRawPar(pkt).catch(e => { par = false; need = need < 0 ? at : Math.min(need, at); }));
+            if (burst.length >= 6) { await Promise.all(burst); burst = []; }
+          } else lastP = AndroidBle.fwRaw(pkt).catch(() => { need = need < 0 ? at : Math.min(need, at); });
+          sent += len; ++n;
+        }
+        if (burst.length) await Promise.all(burst);
+        if (lastP) await lastP;   // wait until this burst is handed to Bluetooth
+        if (sent >= L || sent - acked >= WINB) {
+          await new Promise(res => { wake = res; setTimeout(res, 1500); });
+          if (Date.now() - lastProg > 3000) {   // nothing acked: ask where the gauge is and resend from there
+            const q = await cmd('fw', { a: 'info' }, 4000, 3, true).catch(() => null);
+            if (q && q.ok && !q.data.active) throw new Error('เกจยกเลิกการรับไฟล์ (รอนานเกินไป) กดอัปเดตใหม่ได้เลย');
+            if (q && q.ok) { acked = Math.max(acked, q.data.got || 0); sent = acked; ++rewinds; }
+            if (Date.now() - lastProg > 30000) throw new Error('ส่งไม่คืบหน้า 30 วินาที ให้กดเชื่อมต่อใหม่แล้วอัปเดตอีกครั้ง');
+          }
+        }
+        const pct = acked * 100 / L, sec = (Date.now() - t0) / 1000;
+        bar.style.width = pct.toFixed(1) + '%';
+        st.textContent = 'กำลังส่ง ' + pct.toFixed(1) + '% · ' + Math.round(acked / 1024) + '/' + Math.round(L / 1024) + ' KB' + (z ? ' (บีบอัดจาก ' + Math.round(data.length / 1024) + ' KB)' : '') + ' · ' + Math.round(sec) + ' วิ' + (rewinds ? ' · ส่งซ้ำ ' + rewinds : '');
+      }
+    } finally { fwAckFn = null; }
+    return true;
+  }
+  async function fwOta() {
+    const f = files.esp;
+    if (!f) { toast('เลือกไฟล์ .ino.bin ก่อน', 'err'); return; }
+    if (f.kind !== 'app') { toast('ใช้ได้เฉพาะไฟล์ .ino.bin (ไม่ใช่ merged/ECU)', 'err'); return; }
+    if (!authed) { toast('ต่อเกจทางบลูทูธก่อน', 'err'); return; }
+    if (fwBusy) return;
+    if (!confirm('อัปเดตเฟิร์มแวร์เกจทางบลูทูธ?\n\n' + f.name + ' (' + fmtSize(f.size) + ')\nดับเครื่องก่อน · ห้ามปิดแอปจนเสร็จ')) return;
+    fwBusy = true; $('fwGo').disabled = true;
+    const st = $('fwSt'), bar = $('fwBar'), t0 = Date.now();
+    try {
+      st.textContent = 'กำลังเตรียมไฟล์…';
+      const data = b64ToBytes(AndroidBle.fileBase64('esp'));
+      const md5 = md5hex(data);
+      let r;
+      let viaBin = false;
+      if (AndroidBle.fwRawOk && AndroidBle.fwRawOk()) {   // FW_BINARY when both sides support it
+        const qi = await cmd('fw', { a: 'info' }, 4000, 3, true).catch(() => null);
+        if (qi && qi.ok && qi.data.bin) viaBin = await fwBinary(data, md5, qi.data.z2 ? 2 : (qi.data.z ? 1 : 0), st, bar, t0, qi.data.mtu);
+      }
+      if (!viaBin) {
+      r = await cmd('fw', { a: 'begin', size: data.length, md5 }, 15000);
+      if (!r.ok) throw new Error(r.msg);
+      // OTA_STALL_FIX: fast mode first; the first lost chunk switches to safe mode for the rest
+      // FIT_LINE: the gauge drops any line over 2600 chars; 0xFF-heavy parts of the file turn into
+      // '%2F%2F…' and grow 3x, so each chunk is sized to keep its whole line under ~2400 chars
+      const MAXB = 1536, LIM = 2400;
+      const encLen = (off, n) => (id => id.length)('99999 fw ' + qs({ a: 'data', off, d: bytesToB64(data.subarray(off, off + n)) }));
+      const chunkLen = off => { let n = Math.min(MAXB, data.length - off); while (n > 3 && encLen(off, n) > LIM) n = Math.max(3, Math.floor(n * LIM / encLen(off, n) / 3) * 3 - 3); return n; };
+      let WIN = 3, safe = false, acked = 0, lastProg = Date.now(), lost = 0;
+      window.k58OtaBusy = true; window.k58FwSafe = false;
+      while (acked < data.length) {
+        const sends = [];
+        for (let k = 0, off = acked, n; k < WIN && off < data.length; k++, off += n) {
+          n = chunkLen(off);
+          sends.push(cmd('fw', { a: 'data', off, d: bytesToB64(data.subarray(off, off + n)) }, safe ? 5000 : 3000, 3, true));
+        }
+        const res = await Promise.all(sends.map(p => p.catch(e => ({ ok: false, msg: e.message }))));
+        let next = acked, bad = false;
+        for (const x of res) {
+          if (x.ok) { next = Math.max(next, x.data.got); continue; }
+          const m = /^off (\d+)$/.exec(x.msg || '');
+          if (m) { next = Math.max(next, +m[1]); bad = true; continue; }   // resend from where the gauge is
+          if (/timeout|ไม่ว่าง/.test(x.msg || '')) { bad = true; continue; }
+          throw new Error(x.msg);
+        }
+        if (bad && !safe) { safe = true; WIN = 1; window.k58FwSafe = true; }
+        if (bad) ++lost;
+        if (next === acked) {
+          const q = await cmd('fw', { a: 'info' }, 4000, 3, true).catch(e => ({ ok: false, msg: e.message }));
+          if (q.ok && !q.data.active) throw new Error('เกจยกเลิกการรับไฟล์ (รอนานเกินไป) กดอัปเดตใหม่ได้เลย');
+          if (q.ok) next = Math.max(next, q.data.got || 0);
+          if (Date.now() - lastProg > 60000) throw new Error('ส่งไม่คืบหน้า 60 วินาที สัญญาณบลูทูธอาจหลุด ให้กดเชื่อมต่อใหม่แล้วอัปเดตอีกครั้ง');
+        }
+        if (next > acked) lastProg = Date.now();
+        acked = next;
+        const pct = acked * 100 / data.length, sec = (Date.now() - t0) / 1000;
+        bar.style.width = pct.toFixed(1) + '%';
+        st.textContent = 'กำลังส่ง ' + pct.toFixed(1) + '% · ' + Math.round(acked / 1024) + '/' + Math.round(data.length / 1024) + ' KB · เหลือประมาณ ' + Math.max(0, Math.round(sec / Math.max(acked, 1) * (data.length - acked))) + ' วิ' + (safe ? ' · โหมดปลอดภัย (ส่งซ้ำ ' + lost + ')' : '');
+      }
+      }
+      st.textContent = 'ตรวจไฟล์ในเกจ (MD5)…';
+      r = await cmd('fw', { a: 'end' }, 20000);
+      if (!r.ok) throw new Error(r.msg);
+      st.textContent = '✔ อัปเดตสำเร็จใน ' + Math.round((Date.now() - t0) / 1000) + ' วินาที' + (viaBin ? ' (โหมดเร็ว)' : '') + ' เกจกำลังรีสตาร์ท แล้วจะต่อบลูทูธใหม่เอง';
+      toast('✔ อัปเดตเฟิร์มแวร์สำเร็จ', 'ok');
+    } catch (e) {
+      st.textContent = '✖ ' + e.message + ' — เกจยังใช้เฟิร์มแวร์เดิม';
+      toast('✖ ' + e.message, 'err');
+      try { await cmd('fw', { a: 'abort' }); } catch (_) { }
+    } finally { fwBusy = false; $('fwGo').disabled = false; window.k58OtaBusy = false; window.k58FwSafe = false; }
+  }
+  let clearBusy = false, lastLive = null;
+  const DTC_TXT = {
+    '1-1':['เซ็นเซอร์ MAP แรงดันต่ำ','MAP sensor circuit low voltage'],
+    '1-2':['เซ็นเซอร์ MAP แรงดันสูง','MAP sensor circuit high voltage'],
+    '2-1':['เซ็นเซอร์ MAP ทำงานผิดปกติ (ท่อแวคคั่มรั่ว/หลุด)','MAP sensor performance problem'],
+    '7-1':['เซ็นเซอร์อุณหภูมิเครื่อง (ECT/EOT) แรงดันต่ำ','ECT/EOT sensor circuit low voltage'],
+    '7-2':['เซ็นเซอร์อุณหภูมิเครื่อง (ECT/EOT) แรงดันสูง','ECT/EOT sensor circuit high voltage'],
+    '8-1':['เซ็นเซอร์ลิ้นเร่ง (TPS) แรงดันต่ำ','TP sensor circuit low voltage'],
+    '8-2':['เซ็นเซอร์ลิ้นเร่ง (TPS) แรงดันสูง','TP sensor circuit high voltage'],
+    '9-1':['เซ็นเซอร์อุณหภูมิอากาศ (IAT) แรงดันต่ำ','IAT sensor circuit low voltage'],
+    '9-2':['เซ็นเซอร์อุณหภูมิอากาศ (IAT) แรงดันสูง','IAT sensor circuit high voltage'],
+    '11-1':['เซ็นเซอร์ความเร็ว ไม่มีสัญญาณ','Vehicle speed sensor no signal'],
+    '12-1':['วงจรหัวฉีดผิดปกติ','Injector circuit malfunction'],
+    '21-1':['เซ็นเซอร์ O2 แรงดันต่ำ','O2 sensor low voltage'],
+    '21-2':['เซ็นเซอร์ O2 แรงดันสูง','O2 sensor high voltage'],
+    '23-1':['ฮีตเตอร์เซ็นเซอร์ O2 ผิดปกติ','O2 sensor heater malfunction'],
+    '29-1':['วาล์วรอบเดินเบา (IACV) ผิดปกติ','IACV circuit malfunction'],
+    '33-2':['หน่วยความจำ EEPROM ในกล่องเสีย','ECM EEPROM malfunction'],
+    '52-1':['เซ็นเซอร์ข้อเหวี่ยง (CKP) ไม่มีสัญญาณ','CKP sensor no signal'],
+    '54-1':['เซ็นเซอร์ล้ม (Bank angle) แรงดันต่ำ','Bank angle sensor circuit low voltage'],
+    '54-2':['เซ็นเซอร์ล้ม (Bank angle) แรงดันสูง','Bank angle sensor circuit high voltage']
+  };
+  const DTC_MAIN = {1:['เซ็นเซอร์ MAP','MAP sensor'],2:['เซ็นเซอร์ MAP','MAP sensor'],7:['เซ็นเซอร์อุณหภูมิเครื่อง','Engine temp sensor'],8:['เซ็นเซอร์ลิ้นเร่ง TPS','TP sensor'],
+    9:['เซ็นเซอร์อุณหภูมิอากาศ','IAT sensor'],11:['เซ็นเซอร์ความเร็ว','Speed sensor'],12:['หัวฉีด','Injector'],21:['เซ็นเซอร์ O2','O2 sensor'],23:['ฮีตเตอร์ O2','O2 heater'],
+    29:['วาล์วรอบเดินเบา','IACV'],33:['EEPROM','EEPROM'],52:['เซ็นเซอร์ข้อเหวี่ยง','CKP sensor'],54:['เซ็นเซอร์ล้ม','Bank angle sensor']};
+  function dtcCodes(hex) {
+    const b = String(hex || '').trim().split(/\s+/).map(x => parseInt(x, 16)).filter(x => !isNaN(x));
+    const out = [];
+    for (let j = 1; j + 1 < b.length; j += 2) if (b[j]) out.push(b[j] + '-' + b[j + 1]);
+    return out;
+  }
+  function dtcName(c) {
+    if (DTC_TXT[c]) return DTC_TXT[c];
+    const m = DTC_MAIN[parseInt(c)];
+    return m ? [m[0] + ' ผิดปกติ (รหัสย่อย ' + c.split('-')[1] + ')', m[1] + ' malfunction'] : ['ไม่มีในตาราง — ดูคู่มือ', 'Unknown code — see service manual'];
+  }
+  function dtcHtml(d) {
+    const cur = dtcCodes(d.dtc74), mem = dtcCodes(d.dtc73).filter(c => cur.indexOf(c) < 0);
+    if (!String(d.dtc74 || '').match(/[0-9A-F]{2}/i)) return '<div class="muted">ยังไม่ได้อ่านโค้ด · Not read yet</div>';
+    if (!cur.length && !mem.length) return '<div class="ok" style="font-size:18px;font-weight:700">✔ ไม่มีโค้ดเสีย<br><span style="font-size:13px">No trouble codes</span></div>';
+    const row = (c, tag, col) => { const n = dtcName(c); return '<div style="border-left:4px solid ' + col + ';padding:6px 10px;margin:6px 0;background:#0006;border-radius:8px">'
+      + '<b style="font-size:20px">' + c + '</b> <span style="font-size:11px;color:' + col + '">' + tag + '</span><br>' + n[0] + '<br><span class="muted" style="font-size:12px">' + n[1] + '</span></div>'; };
+    return cur.map(c => row(c, 'ปัจจุบัน · CURRENT', '#ff5c6c')).join('') + mem.map(c => row(c, 'ในความจำ · MEMORY', '#f5b942')).join('');
+  }
+  function clearText(d) {
+    const r = String(d.dtcClearResult || '');
+    if (!r || r === 'NOT ATTEMPTED') return 'ยังไม่ได้ลบ';
+    if (r.indexOf('ACK') >= 0) return d.dtcScanActive ? '✔ ECU ตอบรับการลบแล้ว — กำลังอ่านโค้ดซ้ำ ' + d.dtcScanDone + '/22'
+      : '✔ ECU ตอบรับการลบแล้ว · ECU accepted clear\nผลอ่านซ้ำ · Re-read: ' + (dtcCodes(d.dtc74).concat(dtcCodes(d.dtc73)).filter((c,i,a)=>a.indexOf(c)===i).map(c => c + ' ' + dtcName(c)[0]).join(', ') || 'ไม่มีโค้ด · No codes');
+    if (r.indexOf('ENGINE RUNNING') >= 0) return '✖ ECU ไม่ยอมลบตอนเครื่องติด — ดับเครื่อง เปิดกุญแจ ON แล้วกดใหม่';
+    return '✖ ECU ไม่ตอบรับคำสั่งลบ — เช็คว่าเปิดกุญแจ ON แล้วลองใหม่';
+  }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  async function clearDtc() {
+    if (clearBusy) return;
+    if (!confirm('ลบโค้ดเสียใน ECU?\n\nจอดรถนิ่ง (เดินเบาได้)\nโค้ดที่ลบแล้วดูย้อนหลังไม่ได้')) return;
+    clearBusy = true; const res = $('clearRes'), btn = $('clearBtn'); btn.disabled = true;
+    try {
+      res.textContent = '① กำลังอ่านโค้ดก่อนลบ…';
+      let r = await cmd('dtc', { a: 'read' });
+      if (!r.ok) throw new Error(r.msg);
+      for (let i = 0; i < 4; i++) {
+        await sleep(900);
+        res.textContent = '② กำลังส่งคำสั่งลบ…';
+        r = await cmd('dtc', { a: 'clear', confirm: 'CLEAR' });
+        if (r.ok || !/อ่าน/.test(r.msg || '')) break;
+      }
+      if (!r.ok) throw new Error(r.msg);
+      res.textContent = '③ รอ ECU ตอบ…';
+      for (let i = 0; i < 40; i++) {
+        await sleep(400);
+        const d = lastLive;
+        if (!d) continue;
+        const t = String(d.dtcClearResult || '');
+        if (t.indexOf('NO VALID') >= 0) { res.textContent = clearText(d); toast('ECU ไม่ตอบรับคำสั่งลบ', 'err'); return; }
+        if (t.indexOf('ACK') >= 0) { res.textContent = clearText(d); if (!d.dtcScanActive) { toast('✔ ลบโค้ดแล้ว', 'ok'); return; } }
+      }
+    } catch (e) { res.textContent = '✖ ' + e.message; toast('✖ ' + e.message, 'err'); }
+    finally { clearBusy = false; btn.disabled = false; }
+  }
+
+  // ---------- log ----------
+  async function pollLog() {
+    if (!authed || logPaused || current !== 'log') return;
+    try {
+      const r = await cmd('logs', { after: logAfter }, 5000);
+      if (r.ok && r.data) {
+        const box = $('log'), atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
+        for (const l of r.data.lines) { logText.push(l.text); box.textContent += l.text + '\n'; logAfter = l.id; }
+        if (logText.length > 600) { logText = logText.slice(-400); box.textContent = logText.join('\n') + '\n'; }
+        if (atEnd) box.scrollTop = box.scrollHeight;
+      }
+    } catch (e) { }
+  }
+  function logPause() { logPaused = !logPaused; $('logPause').textContent = logPaused ? 'เล่นต่อ' : 'หยุดชั่วคราว'; }
+  function logSave() { AndroidBle.saveFile('K58_SERIAL_LOG.txt', logText.join('\r\n')); }
+
+
+
+  // ================= LANDSCAPE GAUGE =================
+  const NS = 'http://www.w3.org/2000/svg';
+  const CX = 760, CY = 370;
+  let gzOn = false, tzOn = false, topCache = null, lastStatus = null;
+  const ang = (v, a0, a1, v0, v1) => a0 + (Math.max(v0, Math.min(v1, v)) - v0) * (a1 - a0) / (v1 - v0);
+  const pt = (cx, cy, r, deg) => { const a = (deg - 90) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+  function arc(cx, cy, r, d0, d1) {
+    const [x0, y0] = pt(cx, cy, r, d0), [x1, y1] = pt(cx, cy, r, d1);
+    return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${Math.abs(d1 - d0) > 180 ? 1 : 0} ${d1 > d0 ? 1 : 0} ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+  }
+  // RPM dial: 0..15 (x1000) from -135° to +135°, redline from 10
+  const RA0 = -135, RA1 = 135;
+  // side arcs, concentric with the dial: [deg from, deg to]
+  const ARC = { tps: [-100, -45], temp: [45, 100], bat: [140, 105] };
+  function buildGauge() {
+    let g = `<defs>
+      <radialGradient id="gDisk" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#2a2a30"/><stop offset="1" stop-color="#0d0d10"/></radialGradient>
+      <filter id="gGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>
+      <linearGradient id="gArcFill" x1="0" x2="1"><stop offset="0" stop-color="#9aa0aa"/><stop offset="1" stop-color="#e8e8ee"/></linearGradient></defs>`;
+    // background streaks
+    g += `<path d="M0 520 L600 740 L380 740 Z" fill="#ffffff07"/><path d="M1600 120 L980 0 L1200 0 Z" fill="#ffffff06"/>`;
+    // side arc tracks
+    for (const k of ['tps', 'temp', 'bat']) {
+      const [a, b] = ARC[k];
+      g += `<path d="${arc(CX, CY, 402, a, b)}" stroke="#ffffff22" stroke-width="58" fill="none"/>`;
+      g += `<path id="ga_${k}" d="${arc(CX, CY, 402, a, b)}" stroke="url(#gArcFill)" stroke-width="34" fill="none" stroke-dasharray="0 2000"/>`;
+    }
+    // dial ring with glow
+    g += `<circle cx="${CX}" cy="${CY}" r="335" fill="#fff" filter="url(#gGlow)" opacity=".55"/>`;
+    g += `<circle cx="${CX}" cy="${CY}" r="330" fill="#f4f4f6"/>`;
+    g += `<path d="${arc(CX, CY, 318, ang(10, RA0, RA1, 0, 15), RA1)}" stroke="#e01b24" stroke-width="16" fill="none"/>`;
+    for (let i = 0; i <= 150; i++) {
+      const v = i / 10, a = ang(v, RA0, RA1, 0, 15), major = i % 10 === 0, half = i % 5 === 0;
+      const [x0, y0] = pt(CX, CY, 326, a), [x1, y1] = pt(CX, CY, major ? 282 : half ? 296 : 306, a);
+      g += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${v >= 10 ? '#c00' : '#111'}" stroke-width="${major ? 9 : half ? 5 : 3}"/>`;
+      if (major) { const [tx, ty] = pt(CX, CY, 250, a); g += `<text x="${tx.toFixed(1)}" y="${(ty + 17).toFixed(1)}" text-anchor="middle" class="gnum" style="fill:#111;font-size:50px">${i / 10}</text>`; }
+    }
+    g += `<text x="${CX}" y="${CY + 312}" text-anchor="middle" class="gnum" style="fill:#111;font-size:24px">x1000 RPM</text>`;
+    g += `<circle cx="${CX}" cy="${CY}" r="232" fill="url(#gDisk)"/>`;
+    // needle
+    g += `<g id="gNeedle"><path d="M${CX - 9} ${CY - 140} L${CX} ${CY - 322} L${CX + 9} ${CY - 140} Z" fill="#e01b24"/></g>`;
+    g += `<circle cx="${CX}" cy="${CY}" r="200" fill="url(#gDisk)"/>`;
+    // centre texts
+    g += `<text id="gSrc" x="${CX}" y="${CY - 128}" text-anchor="middle" class="gnum" style="font-size:28px;fill:#7fe3ff;letter-spacing:2px">K58 · GPS</text>`;
+    g += `<text id="gSpd" x="${CX}" y="${CY - 22}" text-anchor="middle" class="gnum" style="font-size:118px">0</text>`;
+    g += `<text x="${CX}" y="${CY + 20}" text-anchor="middle" class="gsm" style="font-size:30px">km/h</text>`;
+    g += `<line x1="${CX - 150}" y1="${CY + 40}" x2="${CX + 150}" y2="${CY + 40}" stroke="#fff" stroke-width="4"/>`;
+    g += `<text id="gRpm" x="${CX + 150}" y="${CY + 122}" text-anchor="end" class="gnum" style="font-size:78px">0</text>`;
+    g += `<text x="${CX - 150}" y="${CY + 120}" class="gsm" style="font-size:30px">RPM</text>`;
+    g += `<text id="gClock" x="${CX}" y="${CY + 168}" text-anchor="middle" class="gsm" style="font-size:36px">--:--</text>`;
+    g += `<text id="gDate" x="${CX}" y="${CY + 204}" text-anchor="middle" class="gsm" style="font-size:24px;fill:#ccc">--</text>`;
+    // TPS (left top)
+    g += `<text x="300" y="250" text-anchor="middle" class="glab" style="font-size:48px">TPS</text>`;
+    g += `<text id="gTps" x="300" y="185" text-anchor="middle" class="gnum" style="font-size:64px">0</text>`;
+    g += `<text id="gTpsU" x="300" y="285" text-anchor="middle" class="gsm" style="font-size:22px;fill:#aaa">%</text>`;
+    // Temp (right top)
+    g += `<text id="gTemp" x="1240" y="150" text-anchor="middle" class="gnum" style="font-size:64px">--</text>`;
+    g += `<text x="1240" y="190" text-anchor="middle" class="glab" style="font-size:28px">TEMP °C</text>`;
+    // Battery (right bottom)
+    g += `<text id="gBat" x="1250" y="590" text-anchor="middle" class="gnum" style="font-size:56px">--</text>`;
+    g += `<text x="1250" y="628" text-anchor="middle" class="glab" style="font-size:28px">BATT V</text>`;
+    // TOP SPEED box (tap -> top speed page)
+    g += `<g class="gbtn" onclick="K58.topOpen()"><rect x="1180" y="300" width="160" height="130" fill="#3a3a42" stroke="#888" stroke-width="2"/>
+      <text x="1260" y="338" text-anchor="middle" class="glab" style="font-size:24px">TOP SPEED</text>
+      <text id="gTop" x="1260" y="400" text-anchor="middle" class="gnum" style="font-size:58px">0</text></g>`;
+    // AFR circle (left bottom)
+    g += `<circle cx="250" cy="560" r="140" fill="#f4f4f6" filter="url(#gGlow)" opacity=".5"/><circle cx="250" cy="560" r="135" fill="#f4f4f6"/><circle cx="250" cy="560" r="112" fill="#141418"/>`;
+    g += `<text x="250" y="535" text-anchor="middle" class="glab" style="font-size:52px">AFR</text>`;
+    g += `<text id="gAfr" x="250" y="605" text-anchor="middle" class="gnum" style="font-size:58px">--</text>`;
+    // right column
+    const rows = [['INJ', '(ms)', 'gInj'], ['IGN', '(deg)', 'gIgn'], ['O2', '(V)', 'gO2'], ['SAT', '', 'gSat'], ['ECM', '', 'gEcm']];
+    rows.forEach((r, i) => {
+      const y = 70 + i * 125;
+      g += `<text x="1475" y="${y}" text-anchor="middle" class="glab" style="font-size:36px">${r[0]}<tspan style="font-size:20px"> ${r[1]}</tspan></text>`;
+      g += `<text id="${r[2]}" x="1475" y="${y + 60}" text-anchor="middle" class="gnum" style="font-size:46px">--</text>`;
+      g += `<line x1="1385" y1="${y + 82}" x2="1565" y2="${y + 82}" stroke="#ffffff55" stroke-width="3"/>`;
+    });
+    // menu + bluetooth buttons
+    g += `<g class="gbtn" onclick="K58.gaugeClose()"><rect x="40" y="30" width="110" height="90" fill="#0000"/>${[48, 72, 96].map(y => `<rect x="50" y="${y}" width="90" height="13" fill="#fff"/>`).join('')}</g>`;
+    g += `<g class="gbtn" onclick="K58.gaugeClose('conn')"><circle id="gBt" cx="70" cy="670" r="44" fill="#555" stroke="#fff" stroke-width="4"/>
+      <path d="M58 650 L82 690 L70 700 L70 640 L82 650 L58 690" stroke="#fff" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/></g>`;
+    $('gSvg').innerHTML = g;
+  }
+  function setArc(k, frac) {
+    const el = document.getElementById('ga_' + k); if (!el) return;
+    const len = el.getTotalLength(); el.setAttribute('stroke-dasharray', (Math.max(0, Math.min(1, frac)) * len).toFixed(1) + ' 2000');
+  }
+  const f1 = (x, d) => (x === null || x === undefined || isNaN(x)) ? '--' : Number(x).toFixed(d);
+  function renderGauge(d) {
+    if (!gzOn) return;
+    const rpm = d.rpm || 0;
+    $('gNeedle').style.transform = `rotate(${ang(rpm / 1000, RA0, RA1, 0, 15)}deg)`;
+    $('gSpd').textContent = d.gpsSpeedKmh === null ? '--' : Math.round(d.gpsSpeedKmh);
+    $('gRpm').textContent = d.rpm === null ? '--' : Math.round(d.rpm);
+    $('gSrc').textContent = (d.gpsPhone ? '📱 GPS ' : 'GPS ') + (d.gpsFix ? d.gpsSat + ' SAT' : 'NO FIX');
+    if (d.tpsDeg && d.tpsAngle !== null && d.tpsAngle !== undefined) {   // gauge set to TPS in degrees
+      $('gTps').textContent = f1(d.tpsAngle, 1); $('gTpsU').textContent = '°'; setArc('tps', (d.tps || 0) / 100);
+    } else { $('gTps').textContent = f1(d.tps, 0); $('gTpsU').textContent = '%'; setArc('tps', (d.tps || 0) / 100); }
+    $('gTemp').textContent = f1(d.engine, 0); setArc('temp', ((d.engine || 40) - 40) / 80);
+    $('gBat').textContent = f1(d.battery, 1); setArc('bat', ((d.battery || 10) - 10) / 5);
+    $('gAfr').textContent = f1(d.afrAdx, 1);
+    $('gInj').textContent = f1(d.injector, 2); $('gIgn').textContent = f1(d.ignition, 1);
+    $('gO2').textContent = f1(d.o2Adx, 2); $('gSat').textContent = d.gpsFix ? d.gpsSat : '0';
+    $('gEcm').textContent = d.ecm ? 'ON' : 'OFF';
+    const tt = String(d.gpsTimeTH || '');
+    const m = /^(\d\d)\/(\d\d)\/(\d{4}) (\d\d):(\d\d)/.exec(tt);
+    const now = new Date();
+    $('gClock').textContent = m ? m[4] + ':' + m[5] : String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    $('gDate').textContent = m ? (+m[1]) + ' ' + TH_MON[+m[2] - 1] + ' ' + m[3] : now.getDate() + ' ' + TH_MON[now.getMonth()] + ' ' + (now.getFullYear() + 543);
+    $('gBt').setAttribute('fill', linked && authed ? '#22c55e' : linked ? '#f59e0b' : '#555');
+    topRefresh();
+  }
+  const TH_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  function gaugeOpen() {
+    if (!$('gSvg').firstChild) buildGauge();
+    gzOn = true; $('gz').classList.add('on'); AndroidBle.setLandscape(true);
+    if (lastStatus) renderGauge(lastStatus);
+  }
+  function gaugeClose(toTab) {
+    gzOn = false; tzOn = false; $('gz').classList.remove('on'); $('tz').classList.remove('on'); AndroidBle.setLandscape(false);
+    if (toTab) tab(toTab);
+  }
+  // ================= TOP SPEED =================
+  function topRefresh() {
+    try { topCache = JSON.parse(AndroidBle.topGet() || '{}'); } catch (e) { topCache = {}; }
+    const t = topCache.top;
+    if ($('gTop')) $('gTop').textContent = t ? Math.round(t.speed) : '0';
+    if (tzOn) drawTop();
+  }
+  function fmtDT(ms) {
+    const d = new Date(ms), p = n => String(n).padStart(2, '0');
+    return { date: d.getDate() + '-' + (d.getMonth() + 1) + '-' + (d.getFullYear() + 543), time: p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) };
+  }
+  function drawTop() {
+    const t = topCache && topCache.top;
+    $('tSpeed').textContent = t ? Math.round(t.speed) : '0';
+    $('tRpm').textContent = t && t.rpm !== null ? Math.round(t.rpm) : '--';
+    $('tAfr').textContent = t && t.afr !== null ? Number(t.afr).toFixed(1) : '--';
+    const dt = t ? fmtDT(t.t) : null;
+    $('tDate').textContent = dt ? dt.date : '--'; $('tTime').textContent = dt ? dt.time : '--';
+    $('tMeta').textContent = t ? ('TPS ' + (t.tps !== null ? Math.round(t.tps) + '%' : '--') + (t.gpsPhone ? ' · GPS โทรศัพท์' : ' · GPS เกจ')) : 'ยังไม่มีสถิติ — ขี่แล้วระบบบันทึกเอง (ต้องเชื่อมต่อเกจ)';
+    const h = (topCache && topCache.history) || [];
+    $('tHist').textContent = h.length ? 'ก่อนหน้า: ' + h.slice(0, 5).map(r => Math.round(r.speed) + ' km/h @' + (r.rpm !== null ? Math.round(r.rpm) : '--')).join(' · ') : '';
+  }
+  function topOpen() { tzOn = true; $('tz').classList.add('on'); $('tName').value = store.get('k58.rider', ''); topRefresh(); drawTop(); }
+  function topClose() { tzOn = false; $('tz').classList.remove('on'); }
+  function topClear() { if (confirm('ลบสถิติ Top Speed ปัจจุบัน? (เก็บไว้ในประวัติ)')) { AndroidBle.topClear(); setTimeout(topRefresh, 150); } }
+  function topShare(save) {
+    store.set('k58.rider', $('tName').value);
+    const t = topCache && topCache.top; if (!t) { toast('ยังไม่มีสถิติ', 'err'); return; }
+    const c = document.createElement('canvas'); c.width = 1600; c.height = 900; const x = c.getContext('2d');
+    const gr = x.createLinearGradient(0, 0, 1600, 900); gr.addColorStop(0, '#123a5c'); gr.addColorStop(.5, '#24306e'); gr.addColorStop(1, '#3b1c7a');
+    x.fillStyle = gr; x.fillRect(0, 0, 1600, 900);
+    x.textAlign = 'center'; x.fillStyle = '#fff';
+    x.font = 'italic 900 110px system-ui'; x.fillText('TOP SPEED', 800, 140);
+    x.font = 'italic 800 30px system-ui'; x.fillStyle = '#7fe3ff'; x.fillText('K 5 8   G P S   S P E E D   M E T E R', 800, 190);
+    x.fillStyle = '#fff'; x.font = '400 56px system-ui'; x.fillText($('tName').value || '', 800, 290);
+    x.font = 'italic 900 330px system-ui'; x.fillText(String(Math.round(t.speed)), 800, 600);
+    x.font = '400 64px system-ui'; x.fillText('km/h', 800, 700);
+    x.font = '600 34px system-ui'; x.fillStyle = '#cfd8ff';
+    const dt = fmtDT(t.t); x.fillText(dt.date + '   ' + dt.time, 800, 820);
+    x.textAlign = 'left';
+    const box = (bx, label, val) => { x.fillStyle = 'rgba(5,5,25,.7)'; x.fillRect(bx, 330, 300, 300); x.fillStyle = '#dcdce6'; x.fillRect(bx, 330, 300, 70);
+      x.fillStyle = '#444'; x.font = '500 44px system-ui'; x.textAlign = 'center'; x.fillText(label, bx + 150, 382);
+      x.fillStyle = '#fff'; x.font = 'italic 900 100px system-ui'; x.fillText(val, bx + 150, 540); };
+    if ($('tShowRpm').checked) box(60, 'RPM', t.rpm !== null ? String(Math.round(t.rpm)) : '--');
+    if ($('tShowAfr').checked) box(1240, 'AFR', t.afr !== null ? Number(t.afr).toFixed(1) : '--');
+    const b64 = c.toDataURL('image/png').split(',')[1];
+    AndroidBle.shareImage('K58_TOPSPEED_' + Math.round(t.speed) + '_' + t.t + '.png', b64, !!save);
+  }
+
+
+  // ================= REMOTE CONTROL OF THE GAUGE SCREEN (touchscreen broken) =================
+  const RC_PAGES = [['หน้าหลัก',0],['ขับขี่ RIDE',1],['ข้อมูล DATA',2],['GPS',3],['เมนู',4],['แผนที่ AFR',5],['AFR สด',6],['ประวัติ',7],['ไฟจุดระเบิด',8],
+    ['ทริป',9],['DTC',10],['จับเวลาเร่ง',19],['จับเวลารอบ',20],['ประวัติแข่ง',22],['GPS Logger',23],['ตั้งค่าแข่ง',24],['ดาวเทียม',25],
+    ['ธีม/สี',13],['หน้าจอ',14],['ECM',15],['ตั้งค่า GPS',16],['Wi-Fi',17],['ระบบ',18],['ภาษา',21],['ค่าที่เปลี่ยน',12]];
+  const RC_ACTS = [
+    ['ทั่วไป', [['◀ ย้อนกลับ',76],['กลับจากเมนู',75],['รีเซ็ตทริป/ท็อป',5]]],
+    ['จับเวลาเร่ง', [['ARM พร้อมออกตัว',80],['เริ่มใหม่',81],['เปลี่ยนมุมมอง',82],['เป้าหมายถัดไป',86],['ระยะถัดไป',87],['โหมดเริ่ม',98]]],
+    ['จับเวลารอบ', [['ตั้งเส้นรอบที่นี่',83],['หยุด',84],['ลบผลรอบ',85,2],['โหมดสนาม',99]]],
+    ['ประวัติแข่ง', [['ผล Drag',94],['ผลรอบ',95],['ถัดไป',93]]],
+    ['GPS Logger', [['เริ่มบันทึก',96],['หยุดบันทึก',97]]],
+    ['แผนที่ AFR', [['REC / STOP',50],['ซูม',52],['ล้างแผนที่',51,2]]],
+    ['DTC', [['อ่าน',1],['สแกนทั้งหมด',7],['หน้าถัดไป',8]]],
+    ['หน้าจอ', [['TPS เป็น %',44],['TPS เป็นองศา',45],['ไฟ 20%',30],['ไฟ 60%',31],['ไฟ 100%',32],['กลับสีจอ',40],['สลับไบต์ RGB',41],['บันทึก LCD',42]]],
+    ['สีตัวเลข', [['AUTO',60],['ขาว',61],['ฟ้า',62],['ชมพู',63],['เขียว',64],['เหลือง',65],['ม่วง',66],['ส้ม',67]]],
+    ['สีหน้าปัด', [['ชุด 1',20],['ชุด 2',21],['ชุด 3',22],['ชุด 4',23],['ชุด 5',24],['ชุด 6',25],['สีเดิม',26]]],
+    ['ECU / GPS', [['เปิด/ปิด Table 20 (O2)',70],['อัตรา GPS ถัดไป',71]]],
+    ['ภาษา', [['ไทย',91],['English',92]]]];
+  const RC_SLOTS = [['หน้าหลัก', [0,1,2,3,4,5]], ['RIDE ตัวใหญ่ + 3 ช่อง', [8,9,10,11]], ['RIDE ช่องเล็กใต้รอบ', [6,7]],
+    ['DATA (12 ช่อง)', [13,14,15,16,17,18,19,20,21,22,23,24]]];
+  let rcOn = false, rcState = null;
+  function rcOpen() { rcOn = true; $('rc').style.display = 'block'; rcBuild(); rcRefresh().then(axRefresh); }
+  function rcClose() { rcOn = false; $('rc').style.display = 'none'; }
+  function rcBuild() {
+    let h = '<div class="card"><h2>ไปหน้า</h2><div class="btns">' + RC_PAGES.map(p => `<button class="alt" onclick="K58.rcAct(${100 + p[1]})">${p[0]}</button>`).join('') + '</div></div>';
+    for (const g of RC_ACTS) h += `<div class="card"><h2>${g[0]}</h2><div class="btns">` +
+      g[1].map(b => `<button class="${b[2] ? 'warn' : 'alt'}" onclick="K58.rcAct(${b[1]},${b[2] || 1})">${b[0]}</button>`).join('') + '</div></div>';
+    h += '<div class="card"><h2>แกนตาราง AFR (หน้าแผนที่ AFR)</h2><p class="muted" id="axInfo">กำลังโหลด…</p><div class="btns">' +
+      '<button class="alt" id="axAuto" onclick="K58.axSet(\'auto\')">ตามไฟล์ BIN (อัตโนมัติ)</button>' +
+      '<button class="alt" id="axAdx" onclick="K58.axSet(\'adx\')">แกนเดิม ADX</button>' +
+      '<button class="alt" onclick="K58.axSet(\'sync\')">อ่านแกนจาก BIN อีกครั้ง</button></div></div>';
+    h += '<div class="card"><h2>แก้ช่องตัวเลข (EDIT CARDS)</h2><p class="muted">เลือกค่าที่จะให้แต่ละช่องแสดง บันทึกในเกจทันที</p><div id="rcSlots">กำลังโหลด…</div>' +
+      '<button class="warn" onclick="K58.rcAct(73)">คืนค่าช่องเริ่มต้น</button></div>';
+    h += '<div class="card"><p class="muted" id="rcInfo"></p></div>';
+    $('rcBody').innerHTML = h;
+  }
+  function rcSlots() {
+    const st = rcState; if (!st) return;
+    $('rcSlots').innerHTML = RC_SLOTS.map(g => `<label>${g[0]}</label><div class="row" style="grid-template-columns:repeat(2,1fr)">` +
+      g[1].map((sl, i) => `<select onchange="K58.rcSlot(${sl},this.value)">` + st.metrics.map((m, k) => `<option value="${k}"${st.slots[sl] === k ? ' selected' : ''}>${i + 1}: ${m}</option>`).join('') + '</select>').join('') + '</div>').join('');
+  }
+  async function rcRefresh() {
+    try {
+      const r = await cmd('uistate'); if (!r.ok) { $('rcInfo').textContent = r.msg; return; }
+      rcState = r.data; rcSlots();
+      const pn = (RC_PAGES.find(p => p[1] === rcState.page) || ['หน้า ' + rcState.page])[0];
+      $('rcPage').textContent = 'จอเกจ: ' + pn;
+      $('rcInfo').textContent = 'TPS ' + (rcState.tpsDeg ? 'องศา' : '%') + ' · GPS ' + (rcState.gpsHz ? rcState.gpsHz + ' Hz' : 'AUTO') + ' · Table20 ' + (rcState.t20Off ? 'ปิด' : 'เปิด') +
+        ' · แผนที่ AFR ' + (rcState.mapRec ? '● กำลังบันทึก' : 'หยุด') + ' · สีตัวเลข ' + (rcState.numAuto ? 'AUTO' : rcState.numColor);
+    } catch (e) { $('rcInfo').textContent = e.message; }
+  }
+  // n = 2: actions the gauge wants pressed twice to confirm (clear map / clear laps)
+  async function rcAct(a, n) {
+    if (n === 2 && !confirm('ยืนยัน? (ลบข้อมูลในเกจ)')) return;
+    try {
+      for (let i = 0; i < (n || 1); i++) { const r = await cmd('ui', { a }); if (!r.ok) { toast('✖ ' + r.msg, 'err'); return; } }
+      toast('✔ ส่งแล้ว', 'ok'); setTimeout(rcRefresh, 300);
+    } catch (e) { toast('✖ ' + e.message, 'err'); }
+  }
+  async function rcSlot(sl, m) { act('slot', { s: sl, m }); }
+  // AFR map axes: follow the ECU BIN stored in the gauge, or the built-in ADX axes
+  let axState = null;
+  function axShow(d) {
+    axState = d; if (!$('axInfo')) return;
+    const span = a => a && a.length ? a[0] + '…' + a[a.length - 1] : '--';
+    $('axInfo').innerHTML = (d.auto ? '<b>โหมด: ตามไฟล์ BIN อัตโนมัติ</b>' : '<b>โหมด: แกนเดิม ADX</b>') +
+      (d.auto && !d.fromBin ? '<br><span class="err">ยังไม่มีไฟล์ BIN ในเกจ หรือแกนในไฟล์ไม่ถูกต้อง — ใช้แกนเดิมไปก่อน</span>' : '') +
+      '<br>รอบ ' + span(d.rpm) + ' rpm (' + (d.rpm || []).length + ' จุด) · คันเร่ง ' + span(d.tps) + ' (' + (d.tps || []).length + ' จุด)' +
+      '<br><small>รอบ: ' + (d.rpm || []).join(', ') + '<br>คันเร่ง: ' + (d.tps || []).join(', ') + '</small>';
+    $('axAuto').className = d.auto ? '' : 'alt'; $('axAdx').className = d.auto ? 'alt' : '';
+  }
+  async function axRefresh() { try { const r = await cmd('mapaxes'); if (r.ok) axShow(r.data); else $('axInfo').textContent = r.msg; } catch (e) { if ($('axInfo')) $('axInfo').textContent = e.message; } }
+  async function axSet(a) {
+    if (a !== 'sync' && axState && (a === 'auto') !== !!axState.auto &&
+        !confirm('เปลี่ยนแกนแล้ว ค่า AFR ที่บันทึกไว้ในตารางจะถูกล้าง (เพราะช่องจะไม่ตรงกันแล้ว) ทำต่อไหม?')) return;
+    try { const r = await cmd('mapaxes', { a }); if (r.ok) { axShow(r.data); toast('✔ ' + (r.data.fromBin ? 'ใช้แกนจากไฟล์ BIN' : 'ใช้แกนเดิม ADX'), 'ok'); } else toast('✖ ' + r.msg, 'err'); }
+    catch (e) { toast('✖ ' + e.message, 'err'); }
+  }
+
+
+  // ================= MIRROR OF THE GAUGE SCREEN: tap / swipe on the phone = touch on the gauge =================
+  let smOn = false, smBusy = false, smPaused = false, smScale = 1, smTimer = 0, smFrames = 0, smT0 = 0, smDown = false, smLast = null, smMoveAt = 0, smW = 320, smH = 240;
+  let smImg = null, smY = 0, smBand = {}, smBytes = 0, smChanged = 0;
+  // frame / band from the firmware: rows of [row lo][row hi][mode][...]
+  //   mode 0 RGB332 raw, 1 RGB332 RLE (n,v), 2 RGB565 raw (hi,lo), 3 RGB565 RLE (n,hi,lo)
+  function smHead(file) {
+    const m = /scr:(\d+)x(\d+):(\d+):(\d+):([0-9a-f]+)/.exec(file || ''); if (!m) throw new Error('รูปแบบภาพไม่ถูกต้อง (อัปเฟิร์มแวร์เกจ)');
+    return { w: +m[1], h: +m[2], y: +m[3], rows: +m[4], hash: m[5] };
+  }
+  function smCanvas(w, h) {
+    const c = $('smC');
+    if (!smImg || smImg.width !== w || smImg.height !== h) { c.width = w; c.height = h; smImg = c.getContext('2d').createImageData(w, h); smBand = {}; }
+    return smImg;
+  }
+  function smDecode(text, hd) {
+    const bin = text.split('\r\n').filter(x => x).map(b => atob(b)).join(''), n = bin.length;
+    smBytes += n;
+    const img = smCanvas(hd.w, hd.h), d = img.data, w = hd.w; let i = 0;
+    const put = (o, m, v) => { const k = o * 4;
+      if (m < 2) { d[k] = ((v >> 5) * 255 / 7) | 0; d[k + 1] = (((v >> 2) & 7) * 255 / 7) | 0; d[k + 2] = (v & 3) * 85; }
+      else { d[k] = ((v >> 11) * 255 / 31) | 0; d[k + 1] = (((v >> 5) & 63) * 255 / 63) | 0; d[k + 2] = ((v & 31) * 255 / 31) | 0; }
+      d[k + 3] = 255; };
+    while (i + 3 <= n) {
+      const row = bin.charCodeAt(i) | (bin.charCodeAt(i + 1) << 8), m = bin.charCodeAt(i + 2); i += 3;
+      if (row >= hd.h) throw new Error('แถวเกิน');
+      const o = row * w; let x = 0;
+      while (x < w && i < n) {
+        let c = 1; if (m & 1) c = bin.charCodeAt(i++);
+        let v; if (m >= 2) { v = (bin.charCodeAt(i) << 8) | bin.charCodeAt(i + 1); i += 2; } else v = bin.charCodeAt(i++);
+        for (let k = 0; k < c && x < w; k++, x++) put(o + x, m, v);
+      }
+    }
+    $('smC').getContext('2d').putImageData(img, 0, 0);
+  }
+  function smNext(ms) { clearTimeout(smTimer); if (smOn && !smPaused) smTimer = setTimeout(smGrab, ms === undefined ? 60 : ms); }
+  function smFrameDone() {
+    smFrames++;
+    const sec = Math.max(0.001, (Date.now() - smT0) / 1000);
+    $('smInfo').textContent = (smScale === 1 ? 'ชัด 320×240' : 'เร็ว') + ' · ' + (smFrames / sec).toFixed(1) + ' ภาพ/วิ · ' + (smBytes / 1024 / sec).toFixed(1) + ' KB/วิ\nแตะ = กด · ลาก = ปัด';
+  }
+  async function smGrab() {
+    if (!smOn || smBusy) return; if (!authed) { $('smInfo').textContent = 'ยังไม่ได้เชื่อมต่อเกจ'; smNext(1000); return; }
+    smBusy = true;
+    try {
+      let r, hd;
+      if (smScale === 1) {
+        const b = smBand[smY] || { h: 48 };
+        const a = { s: 1, y: smY, h: b.h }; if (b.hash) a.k = b.hash;
+        r = await cmd('screen', a, 8000, 2);
+      } else r = await cmd('screen', { s: smScale }, 8000, 2);
+      if (!r.ok) {
+        $('smInfo').textContent = r.code === 409 ? 'เกจกำลังส่งไฟล์อื่น…' : ('✖ ' + r.msg + (/unknown|ไม่รู้จัก/i.test(r.msg || '') ? ' (อัปเฟิร์มแวร์เกจใหม่)' : ''));
+        smBusy = false; smNext(1200); return;
+      }
+      hd = smHead(r.file);
+      if (!r.same) smDecode(r.text, hd);
+      if (smScale === 1) {
+        smBand[hd.y] = { h: hd.rows, hash: hd.hash };
+        smY = hd.y + hd.rows; if (smY >= hd.h) { smY = 0; smFrameDone(); }
+        smBusy = false; smNext(5); return;
+      }
+      smFrameDone();
+    } catch (e) { $('smInfo').textContent = '✖ ' + e.message; smBusy = false; smNext(1000); return; }
+    smBusy = false; smNext();
+  }
+  // phone pixel -> gauge pixel (320x240 on the 2.8" CYD; status tells us if the firmware differs)
+  function smXY(ev) {
+    const c = $('smC'), r = c.getBoundingClientRect();
+    const x = Math.round((ev.clientX - r.left) / r.width * smW), y = Math.round((ev.clientY - r.top) / r.height * smH);
+    return [Math.max(0, Math.min(smW - 1, x)), Math.max(0, Math.min(smH - 1, y)), ev.clientX - c.parentElement.getBoundingClientRect().left, ev.clientY - c.parentElement.getBoundingClientRect().top];
+  }
+  function smTouch(t, x, y) { if (linked) AndroidBle.send((nextId++) + ' touch t=' + t + '&x=' + x + '&y=' + y); }
+  function smDotAt(px, py, on) { const d = $('smDot'); d.style.display = on ? 'block' : 'none'; d.style.left = px + 'px'; d.style.top = py + 'px'; }
+  function smBind() {
+    const c = $('smC'); if (c.dataset.b) return; c.dataset.b = 1;
+    c.addEventListener('pointerdown', ev => { ev.preventDefault(); c.setPointerCapture(ev.pointerId); const [x, y, px, py] = smXY(ev);
+      smDown = true; smLast = [x, y]; smMoveAt = Date.now(); smTouch('d', x, y); smDotAt(px, py, true); });
+    c.addEventListener('pointermove', ev => { if (!smDown) return; const [x, y, px, py] = smXY(ev); smDotAt(px, py, true);
+      if (Date.now() - smMoveAt < 50 || (Math.abs(x - smLast[0]) < 3 && Math.abs(y - smLast[1]) < 3)) return;
+      smMoveAt = Date.now(); smLast = [x, y]; smTouch('m', x, y); });
+    const up = ev => { if (!smDown) return; smDown = false; const [x, y] = smXY(ev); smTouch('m', x, y); smTouch('u', x, y); smDotAt(0, 0, false);
+      if (navigator.vibrate) navigator.vibrate(15); smY = 0; smNext(200); };
+    c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  }
+  function smOpen() {
+    smOn = true; smPaused = false; smFrames = 0; smBytes = 0; smY = 0; smBand = {}; smT0 = Date.now(); smBind();
+    $('sm').style.display = 'flex'; $('smRun').textContent = '⏸ หยุดภาพ'; AndroidBle.setLandscape(true);
+    if (authed) cmd('sub', { ms: 1000, fast: 0 }).catch(() => {});
+    smNext(0);
+  }
+  function smClose() { smOn = false; clearTimeout(smTimer); $('sm').style.display = 'none'; AndroidBle.setLandscape(false); if (authed) cmd('sub', { ms: fastAt ? 500 : 250, fast: 40 }).catch(() => {}); }
+  function smKey(a) { cmd('ui', { a }).then(() => { smY = 0; smNext(200); }).catch(e => toast('✖ ' + e.message, 'err')); }
+  function smHiRes() { smScale = smScale === 1 ? 2 : 1; $('smHi').textContent = smScale === 1 ? 'ภาพ: ชัด' : 'ภาพ: เร็ว'; smFrames = 0; smBytes = 0; smY = 0; smT0 = Date.now(); }
+  function smPause() { smPaused = !smPaused; $('smRun').textContent = smPaused ? '▶ เล่นภาพ' : '⏸ หยุดภาพ'; if (!smPaused) smNext(0); }
+
+  // ================= MAP EDITOR (assets/mapedit.html in an iframe) =================
+  let mzOn = false, statusAt = 0, binParts = 0;
+  function binProgress() { return Math.min(100, Math.round(binParts * 100 / 342)); }
+  function mapOpen() {
+    const f = $('mzF'); if (!f.src) f.src = 'mapedit.html?v=1797976047';
+    mzOn = true; $('mz').style.display = 'flex';
+  }
+  function mapClose() { mzOn = false; $('mz').style.display = 'none'; liveFast(false); }
+  function liveFast(on) { if (authed) cmd('sub', { ms: fastAt ? 500 : (on && mzOn ? 150 : 250), fast: on && mzOn ? 30 : 40 }).catch(() => {}); }
+  // same shape as /ecu-map/live: tps = raw*0.5 (map axis), tpsGauge = gauge %
+  function liveSnap() {
+    const d = lastStatus;
+    if (!linked || !authed || !d) return null;
+    const stale = Date.now() - statusAt > 2000;
+    return { seq: d.t17Seq, busy: !!d.liveBusy, fresh: !!d.liveFresh && !stale, rpm: d.rpm, tps: d.tpsAdx, tpsGauge: d.tps,
+             inj: d.injector, ign: d.ignition, afr: d.afrAdx === null ? undefined : d.afrAdx };
+  }
+  async function binFromGauge() {
+    binParts = 0;
+    const r = await cmd('binget', {}, 20000, 0);
+    if (!r.ok) throw new Error(r.msg);
+    const s = atob(r.text.split('\r\n').join('')), a = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+    if (a.length !== 65536) throw new Error('ได้ไฟล์ ' + a.length + ' ไบต์');
+    return a.buffer;
+  }
+  function ecuFileBytes() {
+    const f = files.ecu; if (!f) return null;
+    const s = atob(AndroidBle.fileBase64('ecu') || ''), a = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
+    return a.length ? { buf: a.buffer, name: f.name } : null;
+  }
+
+  // ================= FLASH =================
+  const files = { esp: null, ecu: null };
+  let gaugeBinInfo = null, gfStatus = null, gfTimer = null, binBusy = false;
+  function fmtSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(2) + ' MB' : (n / 1024).toFixed(1) + ' KB'; }
+  function onFile(f) {
+    files[f.slot] = f;
+    if (f.slot === 'esp') {
+      const k = f.kind === 'app' ? 'โปรแกรม (.ino.bin) → 0x10000' : f.kind === 'merged' ? 'ไฟล์รวม (merged) → 0x0'
+        : f.size === 65536 ? '✗ นี่คือไฟล์ ECU — ให้เลือกในกล่อง "ไฟล์ ECU BIN" ด้านล่าง' : '✗ ไม่ใช่เฟิร์มแวร์ ESP32';
+      $('espFile').textContent = f.name + ' · ' + fmtSize(f.size) + ' · ' + k;
+      $('espFile').className = f.kind === 'unknown' ? 'err' : 'muted';
+      $('espOta').disabled = f.kind !== 'app';
+      $('espGo').disabled = f.kind === 'unknown';
+    } else {
+      if (!f.valid) { $('ecuFile').textContent = f.name + ' · ✗ ' + (f.error || ('จำนวนบล็อก ' + f.frames + ' อยู่นอกช่วง 300–512')); $('ecuFile').className = 'err'; }
+      else {
+        $('ecuFile').textContent = f.name + ' · ' + f.frames + ' บล็อก · SHA ' + f.sha256.slice(0, 8) + ' · ' + (f.proven ? 'K58-T81 (รุ่นที่ทดสอบแล้ว) ✓' : 'รุ่นที่ยังไม่เคยทดสอบ ⚠️');
+        $('ecuFile').className = f.proven ? 'ok' : 'amb';
+      }
+      $('ffExpRow').style.display = f.valid && !f.proven ? 'flex' : 'none';
+      updFf();
+    }
+  }
+  function usbCheck() {
+    const d = JSON.parse(AndroidBle.usbList() || '{}').devices || [];
+    $('usbSt').textContent = d.length ? 'พบสาย: ' + d.join(', ') + (d.includes('FTDI') ? ' · ใช้แฟลช ECU (③) ได้' : '') : 'ไม่พบสาย USB — เสียบสาย OTG แล้วกดตรวจอีกครั้ง';
+  }
+  // press-and-hold buttons (physical confirmation, like the gauge's 3 s hold)
+  function holdButton(btn, action) {
+    let t = null, start = 0, raf = null;
+    const fill = btn.querySelector('i'), ms = +btn.dataset.ms;
+    const cancel = () => { clearTimeout(t); cancelAnimationFrame(raf); fill.style.width = '0'; };
+    const tickf = () => { fill.style.width = Math.min(100, (Date.now() - start) * 100 / ms) + '%'; raf = requestAnimationFrame(tickf); };
+    btn.addEventListener('touchstart', e => { if (btn.disabled) return; e.preventDefault(); start = Date.now(); tickf(); t = setTimeout(() => { cancel(); action(); }, ms); });
+    ['touchend', 'touchcancel'].forEach(ev => btn.addEventListener(ev, cancel));
+    btn.addEventListener('mousedown', () => { if (btn.disabled) return; start = Date.now(); tickf(); t = setTimeout(() => { cancel(); action(); }, ms); });
+    ['mouseup', 'mouseleave'].forEach(ev => btn.addEventListener(ev, cancel));
+  }
+  function espStart() {
+    $('espLog').textContent = ''; $('espBar').style.width = '0';
+    const err = AndroidBle.flashEsp($('espOta').checked && !$('espOta').disabled, $('espFast').checked);
+    if (err) toast(err, 'err');
+  }
+  function updFf() {
+    const f = files.ecu, all = [...document.querySelectorAll('.ffc')].every(c => c.checked);
+    const expOk = !f || f.proven || $('ffExp').checked;
+    $('ffGo').disabled = !(f && f.valid && all && expOk);
+  }
+  function ffStart() {
+    $('ffBar').style.width = '0'; $('ffBar').style.background = 'var(--amber)';
+    const err = AndroidBle.ecuFlash(!files.ecu.proven && $('ffExp').checked);
+    if (err) toast(err, 'err');
+  }
+  function ecuInfo() { $('ffInfo').textContent = 'กำลังอ่าน…'; const err = AndroidBle.ecuInfo(); if (err) toast(err, 'err'); }
+  function flashStop() { if (confirm('หยุดแฟลช? ถ้าเริ่มเขียนแล้ว ECU อาจใช้งานไม่ได้')) AndroidBle.flashStop(); }
+  function onFlash(e) {
+    if (e.job === 'esp') {
+      const box = $('espLog'); box.textContent += e.msg + '\n'; box.scrollTop = box.scrollHeight;
+      if (e.pct !== undefined) $('espBar').style.width = e.pct + '%';
+      if (e.state === 'done') { $('espBar').style.background = 'var(--lime)'; toast('✔ ' + e.msg, 'ok'); }
+      if (e.state === 'failed') { $('espBar').style.background = 'var(--bad)'; toast('✖ ' + e.msg, 'err'); }
+    } else if (e.job === 'ecuinfo') {
+      $('ffInfo').textContent = e.state === 'running' ? e.msg : (e.msg + (e.name ? '\nรุ่น: ' + e.name : '') + (e.verdict ? '\n' + e.verdict : '') + (e.cycles ? '\nปลุก ' + e.cycles + ' รอบ' : ''));
+    } else if (e.job === 'ecuflash') {
+      let t = e.msg;
+      if (e.of) $('ffBar').style.width = Math.round((e.frames || 0) * 100 / e.of) + '%';
+      if (e.elapsed) t += ' · ' + Math.floor(e.elapsed / 60000) + ':' + String(Math.floor(e.elapsed / 1000) % 60).padStart(2, '0');
+      if (e.state === 'done') { $('ffBar').style.background = 'var(--lime)'; $('ffBar').style.width = '100%'; t += '\n' + e.advice; }
+      if (e.state === 'failed') { $('ffBar').style.background = 'var(--bad)'; if (e.advice) t += '\n' + e.advice; }
+      $('ffState').textContent = t;
+    }
+  }
+  // ---- ② gauge flashes the ECU ----
+  function b64ToBytes(b) { const s = atob(b), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+  function bytesToB64(a) { let s = ''; for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s); }
+  async function binInfo() {
+    try {
+      const r = await cmd('ecubin'); if (!r.ok) return; gaugeBinInfo = r.data; const d = r.data;
+      $('gaugeBin').textContent = !d.fs ? 'ไฟล์ในเกจ: LittleFS ยังไม่พร้อม (INIT ที่หน้าเว็บ /ecu-lab)' : d.have ?
+        ('ไฟล์ในเกจ: SHA ' + d.sha256.slice(0, 8) + ' · ' + d.blocks + ' บล็อก · ' + (d.proven ? 'K58-T81 ✓' : 'รุ่นที่ยังไม่เคยทดสอบ ⚠️') + (d.flashOpen ? '' : ' · 🔒 เฟิร์มแวร์ล็อกการแฟลช'))
+        : 'ไฟล์ในเกจ: ยังไม่มี';
+      $('gfExpRow').style.display = d.have && !d.proven ? 'flex' : 'none';
+    } catch (e) { }
+  }
+  // BIN_FAST: stream bytes on the raw channel (same packets / acks as the fast firmware update)
+  async function rawStream(stream, ring, mtu, prog) {
+    const PAY = Math.max(16, Math.min(240, (mtu || 185) - 7)), WINB = Math.max(2048, ring - 4096), L = stream.length;
+    let sent = 0, acked = 0, need = -1, err = null, lastProg = Date.now(), wake = null, lastNeed = -1, lastNeedAt = 0;
+    fwAckFn = m => {
+      if (m.err) err = m.err;
+      if (typeof m.got === 'number' && m.got > acked) { acked = m.got; lastProg = Date.now(); }
+      if (typeof m.need === 'number') need = m.need;
+      if (wake) { const w = wake; wake = null; w(); }
+    };
+    try {
+      while (acked < L) {
+        if (err) throw new Error(err);
+        if (need >= 0) { if (need < sent && !(need === lastNeed && Date.now() - lastNeedAt < 800)) { sent = need; lastNeed = need; lastNeedAt = Date.now(); } need = -1; }
+        let n = 0, lastP = null;
+        while (sent < L && sent - acked < WINB && n < 24) {
+          const len = Math.min(PAY, L - sent), pkt = new Uint8Array(4 + len), at = sent;
+          pkt[0] = sent & 255; pkt[1] = (sent >>> 8) & 255; pkt[2] = (sent >>> 16) & 255; pkt[3] = (sent >>> 24) & 255;
+          pkt.set(stream.subarray(sent, sent + len), 4);
+          lastP = AndroidBle.fwRaw(pkt).catch(() => { need = need < 0 ? at : Math.min(need, at); });
+          sent += len; ++n;
+        }
+        if (lastP) await lastP;
+        if (sent >= L || sent - acked >= WINB) {
+          await new Promise(res => { wake = res; setTimeout(res, 1500); });
+          if (Date.now() - lastProg > 3000) { sent = acked; if (Date.now() - lastProg > 20000) throw new Error('ส่งไม่คืบหน้า ลองเชื่อมต่อใหม่'); }
+        }
+        prog(acked / L);
+      }
+    } finally { fwAckFn = null; }
+  }
+  async function binUpload() {
+    const f = files.ecu;
+    if (!f || !f.valid) { toast('เลือกไฟล์ ECU BIN ที่ถูกต้องก่อน', 'err'); return; }
+    if (!authed) { toast('ต่อเกจทางบลูทูธก่อน', 'err'); return; }
+    if (binBusy) return; binBusy = true; $('binUpBtn').disabled = true;
+    try {
+      const data = b64ToBytes(AndroidBle.fileBase64('ecu'));
+      const t0 = Date.now(), raw = (AndroidBle.fwRawOk && AndroidBle.fwRawOk()) ? 1 : 0;
+      let mtu = 185;
+      if (raw) { const qi = await cmd('fw', { a: 'info' }, 4000, 3, true).catch(() => null); if (qi && qi.ok && qi.data.mtu) mtu = qi.data.mtu; }
+      let r = await cmd('binput', { a: 'begin', size: data.length, sha: f.sha256, replace: 0, raw });
+      if (!r.ok && r.code === 428) {
+        if (!confirm('พื้นที่เก็บไฟล์ในเกจยังไม่ได้ INIT (ครั้งแรกหลังเปลี่ยน Partition) — INIT เลยไหม? ไม่กระทบ ECU และค่าตั้งของเกจ')) return;
+        const ri = await cmd('fsinit', { confirm: 'INIT' }, 20000);
+        if (!ri.ok) { toast('✖ ' + ri.msg, 'err'); return; }
+        r = await cmd('binput', { a: 'begin', size: data.length, sha: f.sha256, replace: 0, raw });
+      }
+      if (!r.ok && r.code === 507) {
+        if (!confirm('พื้นที่ในเกจไม่พอเก็บ 2 ไฟล์ — ลบ BIN เดิมในเกจแล้วส่งไฟล์ใหม่?')) return;
+        r = await cmd('binput', { a: 'begin', size: data.length, sha: f.sha256, replace: 1, raw });
+      }
+      if (!r.ok) { toast('✖ ' + r.msg, 'err'); return; }
+      const ringM = /ring=(\d+)/.exec(r.msg || '');
+      if (ringM) await rawStream(data, +ringM[1], mtu, x => { $('binBar').style.width = Math.round(x * 100) + '%'; });
+      else for (let off = 0; off < data.length;) {
+        const r2 = await cmd('binput', { a: 'data', off, d: bytesToB64(data.subarray(off, off + 288)) }, 8000);
+        if (!r2.ok) {
+          const m = /^off (\d+)$/.exec(r2.msg || '');
+          if (m) { off = +m[1]; continue; }          // resend from where the gauge is
+          toast('✖ ' + r2.msg, 'err'); return;
+        }
+        off = r2.data.got;
+        $('binBar').style.width = Math.round(off * 100 / data.length) + '%';
+      }
+      const r3 = await cmd('binput', { a: 'end' }, 15000);
+      if (!r3.ok) { toast('✖ ' + r3.msg, 'err'); return; }
+      toast('✔ ส่ง BIN เข้าเกจแล้วใน ' + ((Date.now() - t0) / 1000).toFixed(1) + ' วินาที ตรวจ SHA-256 ตรง', 'ok');
+      binInfo();
+    } catch (e) { toast('✖ ' + e.message, 'err'); try { await cmd('binput', { a: 'abort' }); } catch (_) {} }
+    finally { binBusy = false; $('binUpBtn').disabled = false; }
+  }
+  const GF = { LIVE_IO_DISABLED: 'เฟิร์มแวร์ล็อกอยู่', BAD_FRAME_SET: 'ไฟล์ BIN ไม่ถูกต้อง', STOP_REQUESTED: 'ถูกสั่งหยุด', TIMEOUT_ECHO: 'ไม่มีสัญญาณบนสาย K-Line',
+    TIMEOUT_REPLY: 'ECU ไม่ตอบ', WRONG_REPLY: 'ECU ตอบไม่ตรงที่คาด', WRONG_STATUS: 'สถานะ ECU ไม่ตรงที่คาด', WAKE_TIMEOUT: 'ปลุก ECU ไม่ขึ้น', ID_CHECK_FAILED: 'ID ของ ECU หรือไฟล์ไม่ตรง',
+    BOOT_NOT_FAST: 'กล่องนี้ยังไม่ได้ติดตั้ง Boot Fast (ID 01 01 88 ต้องมี Boot Fast)', BOOT_UNKNOWN: 'อ่านโซน boot ไม่ได้ — เลือกความเร็ว "ปกติ" แล้วลองใหม่',
+    FAST_LOST: 'สลับความเร็วแล้วคุยกับกล่องไม่ได้ (สายรับความเร็วนี้ไม่ไหว)' };
+  const gfSpeed = j => j.boot === 'BOOT_FAST' ? ('Boot Fast ✓' + (j.fastReq ? (j.fellBack ? ' · ลดความเร็วเหลือ ' + j.baud : ' · เร็ว ' + j.fastReq) : ' · 10400 ไม่เขียนโซน boot') + (j.resends ? ' · ส่งซ้ำ ' + j.resends + ' เฟรม' : ''))
+    : j.boot === 'STOCK' ? (j.noBoot ? 'กล่องยังไม่มี Boot Fast → แฟลชแบบปกติ 10400' : 'boot เดิม · 10400') : '';
+  async function gfPoll() {
+    if (!authed || current !== 'flash') return;
+    try {
+      const r = await cmd('ecuflash', { a: 'status' }); if (!r.ok) return; const j = r.data; gfStatus = j;
+      let t, pct = j.of ? Math.min(100, Math.round(j.dataFrames * 100 / j.of)) : 0, col = 'var(--amber)';
+      if (!j.klineTxCompiled || !j.flashCompiled || !j.ff25Accepted) t = '🔒 เฟิร์มแวร์ล็อกการแฟลชอยู่ (#define ใน .ino)';
+      else if (j.job == 1) t = (j.dataFrames == 0 ? (j.sends == 0 ? 'กำลังปลุก ECU' : 'กำลังเตรียม ECU') : (j.dataFrames < j.of ? 'กำลังเขียน ' + j.dataFrames + '/' + j.of : 'กำลังปิดงาน')) + ' · ' + Math.floor(j.elapsedMs / 1000) + ' วิ · ห้ามปิดกุญแจ';
+      else if (j.job == 2) { col = 'var(--lime)'; pct = 100; t = 'แฟลชเสร็จ ✓ ใน ' + Math.round(j.elapsedMs / 1000) + ' วิ ปิดกุญแจ รอ 10 วินาที เปิดใหม่ เกจจะตรวจตัวนับให้เอง' + (gfSpeed(j) ? '\n' + gfSpeed(j) : ''); }
+      else if (j.job == 3) { col = 'var(--bad)'; t = 'แฟลชไม่สำเร็จ: ' + (GF[j.fault] || j.fault) + (j.step ? ' · ขั้น ' + j.step : '') + '\n' + (j.pointOfNoReturn ? 'หยุดหลังเริ่มเขียน ECU อาจใช้งานไม่ได้ ห้ามปิดกุญแจทันที ให้เขียนซ้ำด้วย PC (MyHondaECU Tool / Pon Remap)' : 'หยุดก่อนลบ ECU ไม่ถูกแก้ไข') + (gfSpeed(j) ? '\n' + gfSpeed(j) : ''); }
+      else if (j.usedThisBoot) t = 'ใช้ไปแล้วในรอบนี้ — ปิด/เปิดกุญแจก่อนแฟลชอีกครั้ง';
+      else if (j.armed) t = 'ปลดล็อกแล้ว พร้อมแฟลช — ติ๊กให้ครบแล้วกด "เริ่มแฟลช"';
+      else if (j.armPrompt) t = 'รอกดจอหน้าปัดค้าง 3 วินาที';
+      else t = 'ล็อกอยู่ — กดปุ่ม 1 เพื่อขอปลดล็อก';
+      if (j.lastBefore) t += '\nครั้งล่าสุด: ตัวนับ ' + j.lastBefore + (j.lastAfter ? ' → ' + j.lastAfter : '') + ' · ' + j.lastVerdict;
+      $('gfState').textContent = t; $('gfBar').style.width = pct + '%'; $('gfBar').style.background = col;
+      const all = [...document.querySelectorAll('.gfc')].every(c => c.checked);
+      $('gfGo').disabled = !(j.armed && j.job == 0 && !j.usedThisBoot && all && gaugeBinInfo && gaugeBinInfo.have);
+    } catch (e) { }
+  }
+  function gfArm() { act('ecuflash', { a: 'arm', hold: 1 }); }
+  function gfStart() {
+    if (!gaugeBinInfo || !gaugeBinInfo.have) { toast('ยังไม่มี BIN ในเกจ', 'err'); return; }
+    const fast = $('gfFast').value;
+    if (!confirm('เริ่มแฟลช ECU' + (fast !== '0' ? ' แบบเร็ว ' + fast + ' (ถ้ากล่องมี Boot Fast)' : '') + '? ห้ามปิดกุญแจ ห้ามสตาร์ท ' + (fast !== '0' ? 'ราว 20-30 วินาที' : 'ราว 1 นาทีครึ่ง'))) return;
+    const y = id => $(id).checked ? 'YES' : 'NO';
+    act('ecuflash', { a: 'start', spare: y('gfSpare'), backup: y('gfBackup'), power: y('gfPower'), bus: y('gfBus'), exp: y('gfExp'), sha: gaugeBinInfo.sha256.slice(0, 8), fast });
+  }
+  holdButton($('espGo'), espStart);
+  holdButton($('ffGo'), ffStart);
+  holdButton($('gfArmBtn'), gfArm);
+  { const v = localStorage.getItem('k58.fast'); $('gfFast').value = v === null ? '62500' : v; if (!$('gfFast').value) $('gfFast').value = '62500'; }
+  document.querySelectorAll('.ffc,#ffExp').forEach(c => c.addEventListener('change', updFf));
+
+  // ---------- tabs ----------
+  function tab(name) {
+    if (name !== current) prevTab = current;
+    current = name;
+    document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('on', s.id === 't-' + name));
+    const under = ['dtc', 'flash', 'log', 'conn'].includes(name) ? 'tools' : name;
+    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === under));
+    clearInterval(logTimer);
+    clearInterval(gfTimer);
+    if (name === 'log') { pollLog(); logTimer = setInterval(pollLog, 900); }
+    if (name === 'flash') { usbCheck(); if (authed) { binInfo(); gfPoll(); } gfTimer = setInterval(gfPoll, 1000); }
+    if ((name === 'set' || name === 'race') && authed) loadSettings();
+    window.scrollTo(0, 0);
+  }
+  function back() {
+    if (smOn) { smClose(); return true; }
+    if (rcOn) { rcClose(); return true; }
+    if (mzOn) { mapClose(); return true; }
+    if (tzOn) { topClose(); return true; }
+    if (gzOn) { gaugeClose(); return true; }
+    if (vdOn) { vdClose(); return true; }
+    if (['dtc', 'flash', 'log', 'conn'].includes(current) && authed) { tab('tools'); return true; }
+    if (current !== 'dash' && authed) { tab('dash'); return true; } return false;
+  }
+  function setPhoneGps(on) { AndroidBle.setPhoneGps(on); }
+  function savePin() { store.set('k58.pin', $('pin').value.trim()); AndroidBle.setPin($('pin').value.trim()); toast('บันทึก PIN แล้ว — กดเชื่อมต่อใหม่', 'ok'); }
+
+  // init
+  $('pin').value = store.get('k58.pin', '1234');
+  AndroidBle.setPin($('pin').value);
+  if (last) { $('lastBox').style.display = 'block'; $('lastAddr').textContent = last; }
+  // long-press the Bluetooth tab opens the serial log
+  const btTab = document.querySelector('nav button[data-t=tools]');
+  let lp = null;
+  btTab.addEventListener('touchstart', () => { lp = setTimeout(() => { lp = 'done'; tab('log'); }, 600); });
+  btTab.addEventListener('touchend', ev => { if (lp === 'done') ev.preventDefault(); else clearTimeout(lp); lp = null; });
+  setTimeout(() => { if (last) connect(last); }, 400);   // auto-reconnect to the last gauge
+
+  return { onLine, onEvent, scan, connect, disconnect, act, confirmAct, download, tab, back, savePin,
+           saveSettings, saveRace, lcd, setPhoneGps, binProgress, vdOpen, vdClose, smOpen, smClose, smKey, smHiRes, smPause, rcOpen, rcClose, rcAct, rcSlot, axSet, mapOpen, mapClose, liveSnap, liveFast, binFromGauge, ecuFileBytes, gaugeOpen, gaugeClose, topOpen, topClose, topClear, topShare, usbCheck, binUpload, fwOta, gfArm, gfStart, ecuInfo, flashStop, clearDtc, logPause, logSave, get last() { return last; } };
+})();
+</script>
+</body></html>
